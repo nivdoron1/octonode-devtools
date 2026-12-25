@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { previewClient } from "../packages/cli/dist/apps/preview.mjs";
 
-test("local preview boots v2 context, gates actions, binds messages and denies native resource calls", async (t) => {
+async function startPreview(t, context = "empty", target = "shell.panel") {
   const elements = [];
   const messages = [];
   const events = new EventTarget();
@@ -19,6 +19,9 @@ test("local preview boots v2 context, gates actions, binds messages and denies n
     elements.push(value);
     return value;
   };
+  const fixture = element("select");
+  fixture.id = "fixture";
+  fixture.value = "empty";
   const host = element("div");
   host.id = "extensions";
   const error = element("p");
@@ -27,14 +30,14 @@ test("local preview boots v2 context, gates actions, binds messages and denies n
     revision: "1", origin: "'none'", translations: { title: "Preview title" },
     session: { protocolVersion: "2", token: "development-preview", expiresAt: Date.now() + 60_000 },
     extensions: [
-      { id: "panel", target: "shell.panel", action: false, code: "" },
+      { id: "panel", target, action: false, code: "" },
       { id: "action", target: "node.action", action: true, code: "" },
     ],
   };
   const globals = {
     document: { createElement: element, getElementById: (id) => elements.find((value) => value.id === id) },
     location: new URL("http://127.0.0.1/_octonode/"),
-    sessionStorage: { getItem: () => "test-preview" },
+    sessionStorage: { getItem: (key) => key === "octonode-preview-context" ? context : "test-preview" },
     fetch: async () => ({ ok: true, json: async () => state }),
     addEventListener: events.addEventListener.bind(events), setInterval(callback) { refresh = callback; },
   };
@@ -49,19 +52,26 @@ test("local preview boots v2 context, gates actions, binds messages and denies n
   previewClient();
   await new Promise((resolve) => setImmediate(resolve));
   const frames = () => elements.filter((value) => value.tag === "iframe" && !value.removed);
+  if (context === "expired") return { frames, error, host, refresh };
   assert.equal(frames().length, 1, "action must not run on preview load");
   const frame = frames()[0];
   const sandbox = {};
   runInNewContext(frame.srcdoc.match(/<script>(.*?)<\/script>/s)[1], sandbox);
+  const send = (data, source = frame.contentWindow) => {
+    const event = new Event("message");
+    Object.assign(event, { source, data: { octonode: "ui-extension", apiVersion: "2", target, ...data } });
+    events.dispatchEvent(event);
+  };
+  return { sandbox, elements, messages, send, frames, refresh, error };
+}
+
+test("local preview boots v2 context, gates actions, binds messages and denies native resource calls", async (t) => {
+  const { sandbox, elements, messages, send, frames, refresh, error } = await startPreview(t);
+  assert.equal(sandbox.__octonodeExtension.context.projectId, undefined);
   assert.equal(sandbox.__octonodeApp.protocolVersion, "2");
   assert.equal(sandbox.__octonodeExtension.target, "shell.panel");
   assert.equal(sandbox.__octonodeExtension.context.readOnly, true);
   assert.equal(sandbox.__octonodeExtension.translations.title, "Preview title");
-  const send = (data, source = frame.contentWindow) => {
-    const event = new Event("message");
-    Object.assign(event, { source, data: { octonode: "ui-extension", apiVersion: "2", target: "shell.panel", ...data } });
-    events.dispatchEvent(event);
-  };
   const output = elements.find((value) => value.id === "extension-panel");
   send({ type: "render", tree: { type: "text", value: "forged" } }, {});
   assert.equal(output.textContent, "Loading preview…");
@@ -88,4 +98,32 @@ test("local preview boots v2 context, gates actions, binds messages and denies n
   send({ type: "action-complete", target: "node.action", invocationId: action.dataset.invocation }, action.contentWindow);
   assert.equal(frames().length, 1);
   assert.match(elements.find((value) => value.id === "extension-action").textContent, /Action completed/);
+});
+
+for (const [target, key] of [["workflow.tab", "workflowId"], ["node.view", "nodes"], ["task.card.badge", "tasks"], ["document.panel", "selection"]]) {
+  test(`sample selection for ${target} is read-only and scoped`, async (t) => {
+    const { sandbox } = await startPreview(t, "selection", target);
+    const context = sandbox.__octonodeExtension.context;
+    assert.ok(context[key]);
+    assert.equal(context.readOnly, true);
+    if (target.startsWith("task.") || target.startsWith("document.")) assert.equal(context.projectId, undefined);
+  });
+}
+
+test("expired sessions mount no code and start no polling", async (t) => {
+  const { frames, host, error, refresh } = await startPreview(t, "expired");
+  assert.equal(frames().length, 0);
+  assert.deepEqual(host.children, []);
+  assert.equal(refresh, undefined);
+  assert.match(error.textContent, /expired/);
+});
+
+test("unavailable runners reject workflow calls without granting host access", async (t) => {
+  const {send, messages} = await startPreview(t, "offline", "workflow.tab");
+  send({type: "app-request", operation: "workflow.run", requestId: "start"});
+  assert.equal(messages.at(-1).ok, false);
+  assert.match(messages.at(-1).error, /runner unavailable/);
+  send({type: "app-request", operation: "host", body: { command: "assistant.open" }, requestId: "open"});
+  assert.equal(messages.at(-1).ok, false);
+  assert.match(messages.at(-1).error, /no resource permissions/);
 });

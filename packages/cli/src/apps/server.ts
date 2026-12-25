@@ -93,7 +93,7 @@ export function createAppServer(options: {
               "default-src 'self'; script-src 'self' 'unsafe-inline'; frame-src 'self' about:; style-src 'unsafe-inline'; connect-src 'self'",
           });
           response.end(
-            '<!doctype html><html><head><meta charset="utf-8"><title>Octonode app preview</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:20px}section{padding:16px;border:1px solid #ddd;margin:12px 0}label{display:block}#error{color:#b42318;white-space:pre-wrap}</style></head><body><h1>App development preview</h1><p>Local development context. No customer data or permissions.</p><p id="error" role="alert"></p><div id="extensions"></div><script src="/_octonode/preview.js"></script></body></html>',
+            '<!doctype html><html><head><meta charset="utf-8"><title>Octonode app preview</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:20px}section{padding:16px;border:1px solid #ddd;margin:12px 0}label{display:block}#error{color:#b42318;white-space:pre-wrap}</style></head><body><h1>App development preview</h1><p>Local development context. No customer data or permissions.</p><label>Preview context <select id="fixture"><option value="empty">No project (read-only)</option><option value="selection">Example selection (read-only)</option><option value="expired">Expired session</option><option value="offline">Runner unavailable</option></select></label><p id="error" role="alert"></p><div id="extensions"></div><script src="/_octonode/preview.js"></script></body></html>',
           );
           return;
         }

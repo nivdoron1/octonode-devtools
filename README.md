@@ -61,7 +61,15 @@ The project contains `octonode.app.json`, a React page, a backend, a Projects ro
 build check. New full apps start with an animated workspace overview, light/dark
 styling, and reduced-motion support. The React page verifies the workspace session before showing content and registers its navigation in Studio. Yarn workspaces use the generated `installConfig.hoistingLimits: workspaces`. `app dev` runs a live preview and automatically provisions a
 verified HTTPS tunnel. It needs no Cloudflare account or separate tunnel install.
-Use `octonodes app dev --use-localhost` for offline UI work. To preview in a real
+Use `octonodes app dev --use-localhost` for offline UI work. In the local extension
+preview, choose **Preview context** to test without a project, with a sample
+selection, with an expired session or with the workflow runner unavailable.
+The choice persists across reloads in the same tab. All examples are read-only.
+Task and document samples use synthetic IDs and grant no project access.
+Workspace requests stay local and denied, except for an empty layout listing
+when the session is valid.
+
+To preview in a real
 workspace, run `octonodes login` and `octonodes app dev --workspace user:<id>`.
 
 ```sh
