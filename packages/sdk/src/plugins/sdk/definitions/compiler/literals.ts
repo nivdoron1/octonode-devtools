@@ -1,8 +1,9 @@
 // Generated from packages/plugin-runtime/src/definitions/compiler/literals.ts. Do not edit; run the Octonode SDK sync.
 import * as ts from "typescript";
+import type { DefinitionLiteral } from "./types";
 
 /** Configuration is data: never evaluate a config or its imported application. */
-export function literal(expression: ts.Expression): unknown {
+export function literal(expression: ts.Expression): DefinitionLiteral {
   if (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression) || ts.isParenthesizedExpression(expression))
     return literal(expression.expression);
   if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) return expression.text;

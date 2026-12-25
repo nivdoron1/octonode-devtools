@@ -1,7 +1,18 @@
 // Generated from packages/schema/src/constants/constants.ts. Do not edit; run the Octonode SDK sync.
-export const PLUGIN_SCHEMA_VERSION = "1" as const;
-export const PLUGIN_DEFAULT_LICENSE = "MIT" as const;
+export const PLUGIN_SCHEMA_VERSION = "1";
+export const PLUGIN_DEFAULT_LICENSE = "MIT";
 export const PROJECT_JOB_PROTOCOL = "octonode.project-job.v1";
+export const PROJECT_CHECK_CACHE = Object.freeze({
+  header: "x-octonode-typecheck-cache",
+  encodedBytes: 64 * 1024,
+  decodedBytes: 1024 * 1024,
+  entries: 8,
+});
+/** Set to `true` when the local server answers Compile from an unchanged previous result. */
+export const PROJECT_COMPILE_REUSED_HEADER = "x-octonode-compile-reused";
+export const PROJECT_COMPILE_WARM_HEADER = "x-octonode-compile-warm";
+export const PROJECT_COMPILE_IMAGE_HEADER = "x-octonode-compile-image";
+export const PROJECT_WORKSPACE_ARCHIVE_EXCLUDES = [".cache", "*.log", "execution-jobs.sqlite*", "execution-snapshots"];
 /** Set to `pending` on a Compile answer whose workspace backup still runs as a separate job step. */
 export const PROJECT_JOB_PROTECTION_HEADER = "x-octonode-protection";
 export const COMMUNITY_MEDIA_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -24,7 +35,7 @@ export const PLUGIN_DEFINITION_FILENAMES = [
 ] as const;
 export const MARKETPLACE_SCOPES = ["user", "group", "org", "public"] as const;
 
-export const SETTINGS_API_VERSION = "octonode.dev/settings/v1" as const;
+export const SETTINGS_API_VERSION = "octonode.dev/settings/v1";
 export const SETTINGS_SECTIONS = ["appearance", "overrides", "layers", "views", "discovery"] as const;
 
 export const WORKSPACE_ACTIONS = [
@@ -204,6 +215,7 @@ export const TASK_LINK_TYPES = ["blocks", "duplicates", "relates"] as const;
 export const TASK_SPRINT_STATES = ["future", "active", "completed"] as const;
 export const TASK_RELEASE_STATES = ["unreleased", "released", "archived"] as const;
 /** One bulk request may touch at most this many work items, in a single all-or-nothing transaction. */
+export const TASK_MENTION_LIMIT = 10;
 export const WORK_ITEM_BULK_LIMIT = 100;
 /** A subtree read returns at most this many items; deeper or wider trees report `truncated`. */
 export const WORK_ITEM_TREE_LIMIT = 1000;
@@ -307,12 +319,7 @@ export const CAPABILITY_UNAVAILABLE_REASONS = [
   "missing_permission",
 ] as const;
 
-export const PLUGIN_RELEASE_FILES = [
-  PLUGIN_MANIFEST_FILENAME,
-  "plugin.octonode.json",
-  "plugin.octonode.yml",
-  "plugin.octonode.yaml",
-] as const;
+export const PLUGIN_RELEASE_FILES = [PLUGIN_MANIFEST_FILENAME] as const;
 export const PLUGIN_PUBLISH_AUDIENCE = "https://plugins.octonodes.com";
 export const PLUGIN_CONFIG_MAX_BYTES = 65_536;
 export const PLUGIN_PUBLISH_MAX_BYTES = 32 * 1024 * 1024;
@@ -357,6 +364,7 @@ export const ICON_NAMES = [
   "file-output",
   "file-terminal",
   "file-text",
+  "files",
   "filter",
   "fingerprint",
   "flag",
@@ -375,9 +383,12 @@ export const ICON_NAMES = [
   "list",
   "list-check",
   "list-checks",
+  "list-collapse",
   "list-end",
   "list-filter",
+  "list-minus",
   "list-ordered",
+  "list-plus",
   "list-restart",
   "list-start",
   "list-tree",
@@ -412,6 +423,7 @@ export const ICON_NAMES = [
   "text-cursor",
   "text-cursor-input",
   "ticket",
+  "trash-2",
   "truck",
   "type",
   "typescript",
@@ -429,3 +441,6 @@ export const GITLAB_PATH_URL = "https://gitlab.com/";
 /** The largest native catalog page; generated platform operations are never sent all at once. */
 export const NATIVE_CATALOG_QUERY_LIMIT = 1000;
 export const NATIVE_CATALOG_DEFAULT_LIMIT = 100;
+
+/** The small workspace state files that exist only on the project container's disk (registry, lifecycle, ...). */
+export const WORKSPACE_STATE_MAX_FILES = 20_000;

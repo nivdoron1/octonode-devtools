@@ -25,6 +25,7 @@ export {
   bumpPluginVersion,
   PLUGIN_RELEASE_FILES,
   PLUGIN_CONFIG_MAX_BYTES,
+  PLUGIN_MANIFEST_FILENAME,
   PLUGIN_PUBLISH_MAX_BYTES,
   PLUGIN_PUBLISH_AUDIENCE,
 } from "../../schema/plugin-sdk";

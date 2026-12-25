@@ -234,11 +234,11 @@ export async function buildPlugins(entry?: string, root = process.cwd()): Promis
         throw new Error(`Duplicate plugin id: ${manifest.id}`);
       const uiDeclarations = manifest.nodes.flatMap((node) =>
         Object.entries(node.ui?.renderers ?? {}).flatMap(([renderer, definition]) =>
-          Object.entries(definition.targets).map(([target, path]) => ({
+          Object.values(definition.targets).map((path) => ({
             nodeId: node.id,
             apiVersion: node.ui!.apiVersion,
             renderer,
-            target: target as "node.inspector.inputs",
+            target: "node.inspector.inputs" satisfies "node.inspector.inputs",
             path,
           })),
         ),
@@ -248,9 +248,9 @@ export async function buildPlugins(entry?: string, root = process.cwd()): Promis
         safePath(entry);
         if (RESERVED_ASSETS.has(entry.split("/")[0])) throw new Error(`UI entry overwrites a generated file: ${entry}`);
       }
-      if (!Array.isArray(metadata.assets) || metadata.assets.some((path: unknown) => typeof path !== "string"))
+      if (!Array.isArray(metadata.assets) || !metadata.assets.every((path) => typeof path === "string"))
         throw new Error("assets must be an array of file paths");
-      for (const asset of metadata.assets as string[]) {
+      for (const asset of metadata.assets) {
         safePath(asset);
         if (uiEntries.includes(asset)) throw new Error(`Asset duplicates a UI entry: ${asset}`);
         if (RESERVED_ASSETS.has(asset.split("/")[0])) throw new Error(`Asset overwrites a generated file: ${asset}`);

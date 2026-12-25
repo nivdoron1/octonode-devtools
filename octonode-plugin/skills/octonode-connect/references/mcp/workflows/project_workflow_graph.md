@@ -18,7 +18,7 @@ Read one workflow graph and revision.
 | Name | Requirement | Routed to | Type and constraints |
 | --- | --- | --- | --- |
 | `projectId` | optional | URL path | string; Project target; required for architecture-scoped sessions. |
-| `workflowId` | required | tool argument | string |
+| `workflowId` | required | query | string |
 
 Bundled input schema (use the live tool schema if the deployed server differs):
 

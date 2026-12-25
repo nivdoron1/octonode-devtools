@@ -1,5 +1,5 @@
 // Generated from packages/schema/src/ipc/types.ts. Do not edit; run the Octonode SDK sync.
-import type { InvocationContext } from "./envelope";
+import type { InvocationContext } from "./envelope.schema";
 
 export type MakeInvokeRequestArgs = {
   invocationId: string;

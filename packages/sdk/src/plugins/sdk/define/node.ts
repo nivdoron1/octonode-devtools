@@ -6,7 +6,6 @@ import type {
   DefineExplicitServiceArgs,
   NodeDefinition,
   ServiceDefinition,
-  ServiceMethodSpec,
   SetupNodeDefinition,
 } from "../types";
 
@@ -35,6 +34,12 @@ export function defineNode<I = unknown, O = unknown>(args: DefineNodeArgs<I, O>)
 
 const setupPassthrough = (_inputs: unknown, context: InvocationContext) => context.config ?? {};
 
+function isServiceNames<T extends object>(
+  value: DefineExplicitServiceArgs<T>["expose"],
+): value is readonly (keyof T & string)[] {
+  return Array.isArray(value);
+}
+
 /** Declare a service. Only the explicit create/expose form turns class methods into callable nodes. */
 export function defineService<T extends object>(args: DefineExplicitServiceArgs<T>): ServiceDefinition<T>;
 export function defineService<I = unknown, O = unknown>(args: DefineSetupArgs<I, O>): SetupNodeDefinition<I, O>;
@@ -42,9 +47,9 @@ export function defineService<T extends object, I = unknown, O = unknown>(
   args: DefineExplicitServiceArgs<T> | DefineSetupArgs<I, O>,
 ): ServiceDefinition<T> | SetupNodeDefinition<I, O> {
   if ("create" in args && "expose" in args) {
-    const methods = Array.isArray(args.expose)
+    const methods = isServiceNames<T>(args.expose)
       ? Object.fromEntries(args.expose.map((name) => [String(name), {}]))
-      : (args.expose as Record<string, ServiceMethodSpec>);
+      : args.expose;
     return {
       ...defineNode({
         id: args.id,

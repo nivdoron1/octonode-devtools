@@ -1,5 +1,5 @@
 // Generated from packages/plugin-runtime/src/definitions/types.ts. Do not edit; run the Octonode SDK sync.
-import type { PluginManifestInput, PluginNode, NpmClientDefinition } from "../../schema/plugin-sdk";
+import type { JsonSchema, PluginManifestInput, PluginNode, NpmClientDefinition } from "../../schema/plugin-sdk";
 
 export type NodeCustomization = Partial<
   Pick<
@@ -39,9 +39,9 @@ export interface NpmNodeHandle {
     methodPath?: string[];
     client?: NpmClientDefinition;
     outputStreams?: string[][];
-    params: { name: string; required: boolean; rest: boolean; schema: Record<string, unknown> }[];
-    inputsSchema: Record<string, unknown>;
-    outputsSchema: Record<string, unknown>;
+    params: { name: string; required: boolean; rest: boolean; schema: JsonSchema }[];
+    inputsSchema: JsonSchema;
+    outputsSchema: JsonSchema;
     description?: string;
     generic?: boolean;
     permissive?: boolean;

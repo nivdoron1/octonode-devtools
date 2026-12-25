@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { connectHostedApp } from "../../app/hosted";
 import type { HostedApp, HostedAppNavigationItem, HostedAppState } from "../../app/types";
-import type { HostedContextResponse, VerifiedHostedContext } from "../types";
+import type { VerifiedHostedContext } from "../types";
 
 export function useHostedApp(navigation: HostedAppNavigationItem[]) {
   const [bridge, setBridge] = useState<HostedApp>();
@@ -37,10 +37,22 @@ export function useHostedApp(navigation: HostedAppNavigationItem[]) {
       .fetch("/api/context", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Workspace access could not be verified");
-        const context = (await response.json()) as HostedContextResponse;
-        if (!context.workspace?.kind || !context.workspace.id) throw new Error("Missing workspace scope");
+        const context = await response.json();
+        if (!context || typeof context !== "object" || !("workspace" in context))
+          throw new Error("Missing workspace scope");
+        const workspace = context.workspace;
+        if (
+          !workspace ||
+          typeof workspace !== "object" ||
+          !("kind" in workspace) ||
+          !("id" in workspace) ||
+          (workspace.kind !== "user" && workspace.kind !== "org" && workspace.kind !== "team") ||
+          typeof workspace.id !== "string" ||
+          !workspace.id
+        )
+          throw new Error("Missing workspace scope");
         if (!controller.signal.aborted) {
-          setVerified({ token, workspace: context.workspace });
+          setVerified({ token, workspace: { kind: workspace.kind, id: workspace.id } });
           setError(false);
         }
       })

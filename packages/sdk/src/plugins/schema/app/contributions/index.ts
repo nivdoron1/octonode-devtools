@@ -15,4 +15,4 @@ export {
   type AppLauncher,
   appHostRequestSchema,
   type AppHostRequest,
-} from "./contributions";
+} from "./contributions.schema";

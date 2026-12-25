@@ -21,7 +21,7 @@ export function validate(schema: JsonSchema | undefined, data: unknown): Validat
 function walk(schema: JsonSchema, data: unknown, path: string, errors: ValidationError[]): void {
   if (
     Array.isArray(schema.anyOf) &&
-    !schema.anyOf.some((branch) => isPlainObject(branch) && validate(branch, data).length === 0)
+    !schema.anyOf.some((branch) => isObjectRecord(branch) && validate(branch, data).length === 0)
   ) {
     errors.push({ path, message: "value does not match any allowed shape" });
     return;
@@ -36,16 +36,17 @@ function walk(schema: JsonSchema, data: unknown, path: string, errors: Validatio
     errors.push({ path, message: `value is not one of the allowed enum values` });
   }
 
-  if (isPlainObject(data)) {
-    const required = Array.isArray(schema.required) ? (schema.required as string[]) : [];
+  if (isObjectRecord(data)) {
+    const required = Array.isArray(schema.required) ? schema.required : [];
     for (const key of required) {
+      if (typeof key !== "string") continue;
       if (!(key in data)) errors.push({ path: `${path}.${key}`, message: `missing required property` });
     }
-    const props = isPlainObject(schema.properties) ? schema.properties : undefined;
+    const props = isObjectRecord(schema.properties) ? schema.properties : undefined;
     if (props) {
       for (const [key, sub] of Object.entries(props)) {
-        if (key in data && isPlainObject(sub)) {
-          walk(sub as JsonSchema, (data as Record<string, unknown>)[key], `${path}.${key}`, errors);
+        if (key in data && isObjectRecord(sub)) {
+          walk(sub, data[key], `${path}.${key}`, errors);
         }
       }
     }
@@ -53,7 +54,7 @@ function walk(schema: JsonSchema, data: unknown, path: string, errors: Validatio
       if (props && Object.hasOwn(props, key)) continue;
       if (schema.additionalProperties === false)
         errors.push({ path: `${path}.${key}`, message: "unexpected property" });
-      else if (isPlainObject(schema.additionalProperties))
+      else if (isObjectRecord(schema.additionalProperties))
         walk(schema.additionalProperties, value, `${path}.${key}`, errors);
     }
   }
@@ -67,7 +68,7 @@ function walk(schema: JsonSchema, data: unknown, path: string, errors: Validatio
     data.forEach((item, i) => {
       const itemSchema = i < prefix.length ? prefix[i] : schema.items;
       if (itemSchema === false) errors.push({ path: `${path}[${i}]`, message: "unexpected item" });
-      else if (isPlainObject(itemSchema)) walk(itemSchema, item, `${path}[${i}]`, errors);
+      else if (isObjectRecord(itemSchema)) walk(itemSchema, item, `${path}[${i}]`, errors);
     });
   }
 }
@@ -81,7 +82,7 @@ function normalizeTypes(type: unknown): string[] {
 function matchesType(type: string, data: unknown): boolean {
   switch (type) {
     case "object":
-      return isPlainObject(data);
+      return isObjectRecord(data);
     case "array":
       return Array.isArray(data);
     case "string":
@@ -105,7 +106,7 @@ function jsonType(data: unknown): string {
   return typeof data;
 }
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
+export function isObjectRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 

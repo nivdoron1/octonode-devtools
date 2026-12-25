@@ -1,7 +1,7 @@
 // Generated from packages/schema/src/diagnostics/types.ts. Do not edit; run the Octonode SDK sync.
 import type { DIAGNOSTIC_ACTIONS, DIAGNOSTIC_KINDS } from "./constants";
 import type { DiagnosticExplanation, RuntimeErrorIdentity } from "./schema";
-import type { ProjectAnalysisResult } from "../project/analysis";
+import type { ProjectAnalysisResult } from "../project/analysis.schema";
 
 export type DiagnosticKind = (typeof DIAGNOSTIC_KINDS)[number];
 export type DiagnosticAction = (typeof DIAGNOSTIC_ACTIONS)[number];

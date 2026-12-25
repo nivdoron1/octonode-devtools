@@ -641,7 +641,7 @@ export class ReviewFile extends HeyApiClient {
 
 export class WorkflowDiff extends HeyApiClient {
     /**
-     * Project an architecture GitHub PR diff onto one contained project
+     * Project an architecture GitHub PR diff onto its workflows
      */
     public get<ThrowOnError extends boolean = true>(options: Options<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberWorkflowDiffData, ThrowOnError>): RequestResult<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberWorkflowDiffResponses, GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberWorkflowDiffErrors, ThrowOnError, 'data'> {
         return (options.client ?? this.client).get<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberWorkflowDiffResponses, GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberWorkflowDiffErrors, ThrowOnError, 'data'>({
@@ -655,7 +655,7 @@ export class WorkflowDiff extends HeyApiClient {
 
 export class ReviewThreads extends HeyApiClient {
     /**
-     * List architecture GitHub review threads for one contained project
+     * List architecture GitHub review threads for the architecture project
      */
     public get<ThrowOnError extends boolean = true>(options: Options<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberReviewThreadsData, ThrowOnError>): RequestResult<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberReviewThreadsResponses, GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberReviewThreadsErrors, ThrowOnError, 'data'> {
         return (options.client ?? this.client).get<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberReviewThreadsResponses, GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberReviewThreadsErrors, ThrowOnError, 'data'>({
@@ -669,7 +669,7 @@ export class ReviewThreads extends HeyApiClient {
 
 export class Number_ extends HeyApiClient {
     /**
-     * Get an architecture GitHub pull request and project impact
+     * Get an architecture GitHub pull request
      */
     public get<ThrowOnError extends boolean = true>(options: Options<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberData, ThrowOnError>): RequestResult<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberResponses, GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberErrors, ThrowOnError, 'data'> {
         return (options.client ?? this.client).get<GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberResponses, GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberErrors, ThrowOnError, 'data'>({
@@ -745,7 +745,7 @@ export class Architectures extends HeyApiClient {
 
 export class Document extends HeyApiClient {
     /**
-     * Read the saved workflow document or its changes
+     * Read the saved workflow document, its changes, or one workflow graph
      */
     public get<ThrowOnError extends boolean = true>(options: Options<GetApiProjectsByProjectIdCatalogDocumentData, ThrowOnError>): RequestResult<GetApiProjectsByProjectIdCatalogDocumentResponses, GetApiProjectsByProjectIdCatalogDocumentErrors, ThrowOnError, 'data'> {
         return (options.client ?? this.client).get<GetApiProjectsByProjectIdCatalogDocumentResponses, GetApiProjectsByProjectIdCatalogDocumentErrors, ThrowOnError, 'data'>({

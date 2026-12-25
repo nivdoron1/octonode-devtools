@@ -163,6 +163,10 @@ export type PostApiAppsRuntimeExecutionsResponses = {
             workflowId: string;
             runId: string;
             env?: string;
+            sourceRevision?: string;
+            sourceBranch?: string;
+            artifactDigest?: string;
+            sourceCommit?: string;
             status: 'ok' | 'error' | 'partial';
             nodes: {
                 [key: string]: {
@@ -301,6 +305,10 @@ export type PostApiAppsRuntimeExecutionsResponses = {
             durationMs: number;
         };
         error?: string;
+        sourceRevision?: string;
+        sourceBranch?: string;
+        artifactDigest?: string;
+        sourceCommit?: string;
     };
 };
 

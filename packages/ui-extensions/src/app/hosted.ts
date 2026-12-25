@@ -62,7 +62,7 @@ export function connectHostedApp(): HostedApp {
   let rejectedToken: string | undefined;
   let navigation: HostedAppNavigationItem[] = [];
   const publish = (patch: Partial<HostedAppState>) => {
-    if (Object.entries(patch).every(([key, value]) => state[key as keyof HostedAppState] === value)) return;
+    if (Object.entries(patch).every(([key, value]) => Reflect.get(state, key) === value)) return;
     state = { ...state, ...patch };
     listeners.forEach((listener) => listener());
   };

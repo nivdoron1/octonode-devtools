@@ -11,7 +11,7 @@ import {
 } from "@octonodes/sdk/plugins";
 import { parseDocument, visit } from "yaml";
 import { BUILD_RECORD, DEFINITION_FILES, FORBIDDEN_PART } from "./constants";
-import type { PluginBuildRecord } from "./types";
+import { pluginBuildRecordSchema } from "./record.schema";
 
 export const fileHash = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 
@@ -69,7 +69,7 @@ export function verifyBuild(directory: string): VerifyBuildResult {
   const manifest = loadManifest(directory);
   const files = pluginFiles(directory);
   if (!files.includes(BUILD_RECORD)) throw new Error("Missing build record; run octonodes plugin build first");
-  const record = JSON.parse(readFileSync(join(directory, BUILD_RECORD), "utf8")) as PluginBuildRecord;
+  const record = pluginBuildRecordSchema.parse(JSON.parse(readFileSync(join(directory, BUILD_RECORD), "utf8")));
   if (manifest.app && (record.runtime || record.ui?.length))
     throw new Error("Self-hosted apps cannot include a prepared runtime or packaged UI");
   if (record.runtime) {

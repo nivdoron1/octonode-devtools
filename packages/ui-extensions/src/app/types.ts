@@ -79,12 +79,10 @@ export type AppBridgeResponse = {
   error?: string;
 };
 
-export type AppRequestBody = PostApiAppsRuntimeDataData["body"] | PostApiAppsRuntimeExecutionsData["body"];
-
-export type AppRequest = <T>(
-  operation: Exclude<AppBridgeRequest["operation"], "host">,
-  body?: AppRequestBody,
-) => Promise<T>;
+export type AppRequest = {
+  data(body: PostApiAppsRuntimeDataData["body"]): Promise<AppBridgeResponse["value"]>;
+  run(body: PostApiAppsRuntimeExecutionsData["body"]): Promise<AppExecution>;
+};
 
 export type AppContextVerified = Pick<
   GetApiAppsRuntimeSessionResponse,
