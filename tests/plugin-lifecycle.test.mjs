@@ -57,13 +57,14 @@ for (const scope of ["org", "public"]) {
     const { cwd, member, toolkit, release, lockFile, originalLock } = fixture(t, scope);
     const requests = [];
     globalThis.fetch = async (input, init) => {
-      const url = new URL(input);
+      const request = new Request(input, init);
+      const url = new URL(request.url);
       requests.push(url.pathname);
       assert.equal(url.searchParams.get("workspace"), "org:destination");
-      assert.equal(new Headers(init.headers).get("authorization"), "Bearer fixture-token");
+      assert.equal(request.headers.get("authorization"), "Bearer fixture-token");
       if (url.pathname.endsWith("/resolve")) {
-        assert.equal(init.method, "POST");
-        assert.deepEqual(JSON.parse(init.body), {
+        assert.equal(request.method, "POST");
+        assert.deepEqual(await request.json(), {
           version: toolkit.version, sha256: toolkit.sha256, destination: toolkit.destination,
         });
         return Response.json(release);
