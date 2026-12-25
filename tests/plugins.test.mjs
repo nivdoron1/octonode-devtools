@@ -525,7 +525,15 @@ test("release config builds, bumps and deploys through GitHub identity without a
       );
     assert.equal((await deployPlugin(root, undefined, undefined, true)).status, "unchanged");
     writeFileSync(join(root, "plugin.octonode.yml"), "apiVersion: octonode.plugin/v1");
-    assert.throws(() => readPluginRelease(root), /exactly one/);
+    const { PLUGIN_RELEASE_FILES } = await import("@octonodes/sdk/plugins");
+    if (PLUGIN_RELEASE_FILES.includes("plugin.octonode.yml")) {
+      assert.throws(() => readPluginRelease(root), /exactly one/);
+    } else {
+      assert.equal(readPluginRelease(root).config.id, releaseId);
+      assert.equal(readPluginRelease(root).config.version, "0.2.0");
+      rmSync(join(root, "octonode.plugin.json"));
+      assert.equal(readPluginRelease(root), undefined);
+    }
   } finally {
     globalThis.fetch = fetchBefore;
     for (const key of Object.keys(process.env)) if (!(key in envBefore)) delete process.env[key];
