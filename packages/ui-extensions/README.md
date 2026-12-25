@@ -49,6 +49,23 @@ editor operations, Git/table/execution views, and settings sections. A hosted ap
 page or backend is optional. These changes require the SDK and CLI built from the
 accompanying branch; they are not published yet.
 
+A user-invoked action can call `api.tabs.list()` for the current navigation groups
+and tab strips. Use the returned scope and revision with
+`api.tabs.update(scope, revision, items)`. Present the full desired order and pins.
+An empty list resets the group. `api.tabs.undo(scope, revision)` requests one undo.
+The host asks the user to review each change. A declined or stale request fails.
+The list omits personal labels and uses temporary IDs for open files and terminals.
+Never cache tab IDs after a tab closes.
+
+Users can also right-click an item or focus it and press Shift+F10. Navigation
+preferences persist in personal settings. Editor and terminal layouts last only
+for the current session. Account and recovery controls stay outside these groups.
+
+In `git.diff.action` and `git.diff.panel`, call `await api.git.readSelectedDiff()` to read
+the selected file's patch (up to 64 KiB of UTF-8). Each call requires a current
+`read:project` grant for that project. The host rejects a changed selection.
+The call accepts no path or revision and returns only the patch text.
+
 Views use `defineExtension(target, Component)` and `useExtension(target)` from
 `@octonodes/ui-extensions/react`. Actions use `defineAction(target, handler)` from
 `@octonodes/ui-extensions`. The CLI bundles and hashes each immutable browser entry.
@@ -107,6 +124,19 @@ Declare shared string settings in the v2 manifest and read them through
 settings. Blocks appear in workspace home; an `app.page` or self-hosted web app
 can have an Open app link.
 See `examples/workspace-notice-app` and `docs/plugins.md` in the engine repository.
+
+### Testing workspace controls
+
+A workspace block can use `Section`, `Button`, and `TextField`. Give each control a
+non-empty label of at most 240 characters. Field values support 4,000 characters.
+The React bindings generate an event ID per control. A custom renderer must use
+distinct, nonblank IDs of at most 100 characters within each render tree.
+
+Use `validateExtensionMessage(message, "workspace.block", protocolVersion)` from
+the SDK testing entrypoint to check a render before sending it. App manifest
+versions 1 and 2 use protocol `"1"`. Version 3 uses protocol `"2"`. The host
+rejects a mismatched target or protocol and malformed trees. Test a narrow block
+with the keyboard and check the disabled state after an action.
 
 ## Self-hosted apps
 

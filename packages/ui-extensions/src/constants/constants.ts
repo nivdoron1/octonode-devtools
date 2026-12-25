@@ -1,7 +1,7 @@
 // Generated from packages/ui-extensions/src/constants/constants.ts. Do not edit; run the Octonode SDK sync.
-export const UI_EXTENSION_API_VERSION = "1" as const;
+export const UI_EXTENSION_API_VERSION = "1";
 
-export const APP_EXTENSION_API_VERSION = "2" as const;
+export const APP_EXTENSION_API_VERSION = "2";
 
 export const MAX_NODES = 100;
 

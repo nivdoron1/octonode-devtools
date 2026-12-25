@@ -72,3 +72,8 @@ export type TextFieldProps = {
 export type EnvironmentValueRecord = { __octonodeExtension?: ExtensionEnvironment };
 
 export type GetAppSessionSessionRecord = { __octonodeApp?: AppSession };
+
+declare global {
+  var __octonodeExtension: ExtensionEnvironment | undefined;
+  var __octonodeApp: AppSession | undefined;
+}

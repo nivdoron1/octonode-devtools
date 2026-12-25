@@ -4,17 +4,15 @@ import type { PluginReleaseUpdate } from "./types";
 import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  PLUGIN_RELEASE_FILES,
+  PLUGIN_MANIFEST_FILENAME,
   PLUGIN_CONFIG_MAX_BYTES,
   PluginReleaseConfig,
   bumpPluginVersion,
 } from "@octonodes/sdk/plugins";
 
 export function readPluginRelease(root: string) {
-  const files = PLUGIN_RELEASE_FILES.filter((file) => existsSync(join(root, file)));
-  if (!files.length) return undefined;
-  if (files.length !== 1) throw new Error("Keep exactly one octonode.plugin.json release file");
-  const path = join(root, files[0]);
+  const path = join(root, PLUGIN_MANIFEST_FILENAME);
+  if (!existsSync(path)) return undefined;
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > PLUGIN_CONFIG_MAX_BYTES)
     throw new Error("Invalid plugin release file");
@@ -26,11 +24,11 @@ export function readPluginRelease(root: string) {
   });
   if (document.errors.length || document.warnings.length) throw new Error("Invalid plugin release JSON/YAML");
   const data = document.toJS({ maxAliasCount: 0 });
-  if (files[0] === "octonode.plugin.json" && data?.schemaVersion === "1") return undefined;
-  return { path, document, config: PluginReleaseConfig.parse(data) };
+  if (data?.schemaVersion === "1") return undefined;
+  return { path, config: PluginReleaseConfig.parse(data) };
 }
 
-/** Explicit release edits preserve YAML comments; builds never rewrite source. */
+/** Only explicit release edits write the source descriptor. */
 export function updatePluginRelease(root: string, release: PluginReleaseUpdate) {
   const current = readPluginRelease(root);
   if (!current) return undefined;
@@ -50,11 +48,7 @@ export function updatePluginRelease(root: string, release: PluginReleaseUpdate) 
     teamId: scope === "team" ? (release.teamId ?? current.config.teamId) : undefined,
     orgId: scope === "organization" ? (release.orgId ?? current.config.orgId) : undefined,
   });
-  for (const key of ["version", "scope", "orgId", "teamId"] as const) {
-    if (config[key] === undefined) current.document.delete(key);
-    else current.document.set(key, config[key]);
-  }
-  const source = current.path.endsWith(".json") ? JSON.stringify(config, null, 2) + "\n" : String(current.document);
+  const source = JSON.stringify(config, null, 2) + "\n";
   writeFileSync(current.path, source);
   return { ...current, config, source };
 }

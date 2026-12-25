@@ -3,7 +3,7 @@ import { SERVER_RESPONSE_TIMEOUT_MS } from "./constants";
 import { getApiAppsRuntimeSession, postApiAppsRuntimeData, postApiAppsRuntimeExecutions } from "./gen";
 import { createClient } from "./gen/client";
 import { appContext } from "./project";
-import type { AppContext, AppContextVerified, AppRequest, AppRequestBody, ConnectAppServerOptions } from "./types";
+import type { AppBridgeResponse, AppContext, ConnectAppServerOptions } from "./types";
 
 export type { AppContext, AppExecution, AppGrant, AppProject } from "./types";
 
@@ -29,32 +29,22 @@ export async function connectAppServer(token: string, options: ConnectAppServerO
     redirect: "manual",
     parseAs: "json",
   });
-  const request: AppRequest = async <T>(
-    operation: "context" | "data" | "workflow.run",
-    body?: AppRequestBody,
-  ): Promise<T> => {
-    const options = {
-      client,
-      signal: AbortSignal.timeout(SERVER_RESPONSE_TIMEOUT_MS),
-    };
-    const result =
-      operation === "context"
-        ? await getApiAppsRuntimeSession(options)
-        : operation === "data" && body && "operation" in body
-          ? await postApiAppsRuntimeData({ ...options, body })
-          : operation === "workflow.run" && body && "workflowId" in body
-            ? await postApiAppsRuntimeExecutions({ ...options, body })
-            : undefined;
-    if (!result) throw new AppRequestError("Invalid app request", 400);
+  const requestOptions = () => ({ client, signal: AbortSignal.timeout(SERVER_RESPONSE_TIMEOUT_MS) });
+
+  function dataFrom<T>(result: { response?: Response; error?: AppBridgeResponse["value"]; data?: T }): T {
     const { response } = result;
     if (!response) throw result.error;
     if (response.status >= 300 && response.status < 400)
       throw new AppRequestError("Octonode app API redirects are not allowed", 502);
     if (!response.ok) throw new AppRequestError(`Octonode app request failed (${response.status})`, response.status);
     if (result.error) throw result.error;
-    return result.data as T;
-  };
-  const verified = await request<AppContextVerified>("context");
+    if (result.data === undefined) throw new AppRequestError("Octonode app API returned no data", 502);
+    return result.data;
+  }
+  const verified = dataFrom(await getApiAppsRuntimeSession(requestOptions()));
   if (verified.appId !== options.appId) throw new AppRequestError("App session belongs to another app", 403);
-  return appContext({ ...verified, projectId: options.projectId }, verified, request);
+  return appContext({ ...verified, projectId: options.projectId }, verified, {
+    data: async (body) => dataFrom(await postApiAppsRuntimeData({ ...requestOptions(), body })),
+    run: async (body) => dataFrom(await postApiAppsRuntimeExecutions({ ...requestOptions(), body })),
+  });
 }

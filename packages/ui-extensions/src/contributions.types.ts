@@ -31,6 +31,7 @@ export type ExtensionApi = {
   readonly context: ExtensionContext;
   i18n: { t(key: string): string };
   ui: { openPanel(id: string): Promise<void>; openAssistant(suggestion?: string): Promise<void> };
+  git: { readSelectedDiff(): Promise<string> };
   edits: {
     propose(input: {
       resource: "file" | "document";

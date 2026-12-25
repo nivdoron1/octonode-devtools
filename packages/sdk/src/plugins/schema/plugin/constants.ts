@@ -1,6 +1,9 @@
 // Generated from packages/schema/src/plugin/constants.ts. Do not edit; run the Octonode SDK sync.
 export const PLUGIN_UI_BUNDLE_MAX_BYTES = 512 * 1024;
 
+export const NPM_PLUGIN_BUILD_REQUEST_BYTES = 1024 * 1024;
+export const NPM_PLUGIN_REVIEW_PREFIX = "Curated npm plugin needs review: ";
+
 export const PLUGIN_LIBRARY_LIMITS = {
   entries: 1000,
   snapshotBytes: 4 * 1024 * 1024,

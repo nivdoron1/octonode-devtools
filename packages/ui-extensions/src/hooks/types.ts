@@ -5,7 +5,3 @@ export interface VerifiedHostedContext {
   token: string;
   workspace: OctonodeAppContext["workspace"];
 }
-
-export interface HostedContextResponse {
-  workspace?: OctonodeAppContext["workspace"];
-}

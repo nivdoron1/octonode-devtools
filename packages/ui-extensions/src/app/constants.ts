@@ -7,3 +7,4 @@ export const INDEX_TIMEOUT_DELAY_MS = 30_000;
 export const INDEX_RETRY_INTERVAL_MS = 1_000;
 
 export const HOSTED_URL_URL = "https://app.invalid";
+export const APP_BRIDGE_ORIGIN = "https://app-bridge.invalid";

@@ -1,5 +1,11 @@
 // Generated from packages/plugin/src/npm/types.ts. Do not edit; run the Octonode SDK sync.
-import type { NpmClientBinding, NpmClientDefinition, NpmSdkExport, PluginManifest } from "../../../schema/plugin-sdk";
+import type {
+  NpmClientBinding,
+  NpmClientDefinition,
+  NpmSdkExport,
+  PluginManifest,
+  PluginManifestInput,
+} from "../../../schema/plugin-sdk";
 import type ts from "typescript";
 
 export interface NpmPackageMeta {
@@ -62,7 +68,7 @@ export interface NpmSchemaBudget {
 
 export interface CompiledNpmPlugin {
   /** A valid octonode.plugin.json object. */
-  manifest: Record<string, unknown>;
+  manifest: PluginManifestInput & Required<Pick<PluginManifestInput, "nodes">>;
   packageName: string;
   moduleSpecifier?: string;
   packageVersion: string;
@@ -73,6 +79,7 @@ export interface CompiledNpmPlugin {
 }
 
 export interface NpmGenerateOptions {
+  template?: PluginManifest;
   /** Apply reviewed release metadata to both the authoring definition and default adapter. */
   metadata?: Pick<PluginManifest, "scope" | "author" | "license" | "connections" | "permissions">;
   /** Automatic project imports inspect declarations without evaluating upstream exports. */

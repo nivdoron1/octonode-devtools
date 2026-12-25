@@ -24,6 +24,14 @@ export interface CompiledDefinition {
 
 export type GenerateNodeCatalogEntriesRecord = { path: string; name: string };
 
+export type DefinitionLiteral =
+  | string
+  | number
+  | boolean
+  | null
+  | DefinitionLiteral[]
+  | { [key: string]: DefinitionLiteral };
+
 export type CompileDefinitionImportsRecord = { module: string; name: string };
 
 export type CompileDefinitionPermissionsRecord = { resource: string; access: string };

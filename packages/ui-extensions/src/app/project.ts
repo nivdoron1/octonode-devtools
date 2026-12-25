@@ -1,31 +1,42 @@
 // Generated from packages/ui-extensions/src/app/project.ts. Do not edit; run the Octonode SDK sync.
 import type { AppSession } from "../types";
-import type { AppContextVerified, AppContext, AppExecution, AppProject, AppRequest } from "./types";
+import type { AppContextVerified, AppContext, AppProject, AppRequest } from "./types";
 
 function project(id: string, request: AppRequest): AppProject {
   return {
     id,
-    get: () => request("data", { operation: "project.get", projectId: id }),
+    get: async () => {
+      const value = await request.data({ operation: "project.get", projectId: id });
+      if (
+        !value ||
+        typeof value !== "object" ||
+        !("id" in value) ||
+        typeof value.id !== "string" ||
+        !("name" in value) ||
+        typeof value.name !== "string"
+      )
+        throw new Error("Octonode returned an invalid project");
+      return { ...value, id: value.id, name: value.name };
+    },
     tables: {
-      list: () => request("data", { operation: "tables.list", projectId: id }),
+      list: () => request.data({ operation: "tables.list", projectId: id }),
       rows: {
-        list: (tableId, input = {}) => request("data", { operation: "rows.list", projectId: id, tableId, input }),
-        insert: (tableId, data) =>
-          request("data", { operation: "rows.insert", projectId: id, tableId, input: { data } }),
+        list: (tableId, input = {}) => request.data({ operation: "rows.list", projectId: id, tableId, input }),
+        insert: (tableId, data) => request.data({ operation: "rows.insert", projectId: id, tableId, input: { data } }),
         update: (tableId, rowId, data, expectedVersion) =>
-          request("data", {
+          request.data({
             operation: "rows.update",
             projectId: id,
             tableId,
             rowId,
             input: { data, expectedVersion },
           }),
-        delete: (tableId, rowId) => request("data", { operation: "rows.delete", projectId: id, tableId, rowId }),
+        delete: (tableId, rowId) => request.data({ operation: "rows.delete", projectId: id, tableId, rowId }),
       },
     },
     wf: {
       run: (workflowId, input = {}, options = {}) =>
-        request<AppExecution>("workflow.run", {
+        request.run({
           projectId: id,
           workflowId,
           input,

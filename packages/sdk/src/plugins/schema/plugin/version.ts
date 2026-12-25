@@ -1,14 +1,5 @@
 // Generated from packages/schema/src/plugin/version.ts. Do not edit; run the Octonode SDK sync.
-import { z } from "zod";
-
-/** SemVer 2.0.0: no leading zeroes in numeric identifiers. */
-export const PluginVersion = z
-  .string()
-  .max(200)
-  .regex(
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/,
-    "Use a semantic version such as 1.2.3 or 2.0.0-beta.1",
-  );
+import { PluginVersion } from "./version.schema";
 
 /** Non-SemVer strings sort below SemVer so the order is total; build metadata never affects precedence. */
 export function comparePluginVersions(left: string, right: string): number {
@@ -52,3 +43,5 @@ export function bumpPluginVersion(version: string, release: "patch" | "minor" | 
   } else patch += prerelease ? 0n : 1n;
   return PluginVersion.parse(`${major}.${minor}.${patch}`);
 }
+
+export { PluginVersion };

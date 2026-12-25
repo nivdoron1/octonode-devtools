@@ -1,14 +1,15 @@
 // Generated from packages/plugin-runtime/src/definitions/compiler/index.ts. Do not edit; run the Octonode SDK sync.
-import type {
-  CompileDefinitionImportsRecord,
-  CompileDefinitionPermissionsRecord,
-  CompileDefinitionLibraryEntryRecord,
-  CompileDefinitionResult,
-} from "./types";
+import type { CompileDefinitionImportsRecord, CompileDefinitionLibraryEntryRecord } from "./types";
 import * as ts from "typescript";
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
-import { PluginManifest, PluginNode, NpmClientDefinition } from "../../../schema/plugin-sdk";
+import {
+  JsonSchema,
+  PluginManifest,
+  NpmClientDefinition,
+  npmInventorySchema,
+  workflowInventorySchema,
+} from "../../../schema/plugin-sdk";
 import {
   DEFINITION_FILENAME,
   PLUGIN_FILENAME,
@@ -21,6 +22,7 @@ import { schemaFor } from "./schemas";
 import type { CompiledDefinition, CompiledNode } from "./types";
 import type { NpmNodeHandle, WorkflowNodeHandle } from "../types";
 import { generateNodeCatalog } from "./catalog";
+import { customizationSchema, customizationSchema2, customizationSchema3, manifestSchema } from "./schema";
 
 export { DEFINITION_FILENAME, PLUGIN_FILENAME, NODES_FILENAME, DEFINITION_FILES } from "./constants";
 export { generateNodeCatalog } from "./catalog";
@@ -132,7 +134,7 @@ export function compileDefinition(
     throw new Error("nodes must be an inline array of defineNode calls");
   const nodes: CompiledNode[] = [];
   const identities = new Set<string>();
-  for (const item of nodesExpression ? (nodesExpression as ts.ArrayLiteralExpression).elements : []) {
+  for (const item of nodesExpression?.elements ?? []) {
     if (
       !ts.isCallExpression(item) ||
       !ts.isIdentifier(item.expression) ||
@@ -167,30 +169,13 @@ export function compileDefinition(
       if (kind !== "plugin") throw new Error("Generated adapter handles are only supported in octonode.plugin.ts");
       const call = property.initializer;
       if (ts.isIdentifier(call.expression) && call.expression.text === "workflowNode" && call.arguments.length === 1) {
-        const workflow = {
-          kind: "workflow",
-          ...(literal(call.arguments[0]) as Omit<WorkflowNodeHandle, "kind">),
-        } as WorkflowNodeHandle;
-        const original = PluginNode.parse(workflow.definition);
-        if (
-          typeof workflow.key !== "string" ||
-          !/^[a-f0-9]{24}$/.test(workflow.key) ||
-          !workflow.files ||
-          !workflow.dependencies
-        )
-          throw new Error("Invalid workflow inventory; export the workflow again");
+        const result = workflowInventorySchema.safeParse(literal(call.arguments[0]));
+        if (!result.success) throw new Error("Invalid workflow inventory; export the workflow again");
+        const workflow: WorkflowNodeHandle = { ...result.data, kind: "workflow" };
+        const original = workflow.definition;
         if (identities.has(workflow.key)) throw new Error(`Duplicate workflow: ${workflow.key}`);
         identities.add(workflow.key);
-        const customization = PluginNode.omit({
-          command: true,
-          language: true,
-          inputs: true,
-          outputs: true,
-          implementation: true,
-        })
-          .partial()
-          .strict()
-          .parse(item.arguments[1] ? literal(item.arguments[1]) : {});
+        const customization = customizationSchema.parse(item.arguments[1] ? literal(item.arguments[1]) : {});
         const { command: _, language: __, inputs, outputs, ...defaults } = original;
         if (customization.bindings) throw new Error("SDK client bindings require npm handles");
         nodes.push({
@@ -207,9 +192,9 @@ export function compileDefinition(
       }
       if (!ts.isIdentifier(call.expression) || call.expression.text !== "npmNode" || call.arguments.length !== 1)
         throw new Error("Invalid generated npm node");
-      const npm = { kind: "npm", ...(literal(call.arguments[0]) as Omit<NpmNodeHandle, "kind">) } as NpmNodeHandle;
-      if (!npm.packageName || !npm.packageVersion || !npm.descriptor || !Array.isArray(npm.descriptor.params))
-        throw new Error("Invalid npm inventory; regenerate from the package");
+      const result = npmInventorySchema.safeParse(literal(call.arguments[0]));
+      if (!result.success) throw new Error("Invalid npm inventory; regenerate from the package");
+      const npm: NpmNodeHandle = { ...result.data, kind: "npm" };
       const moduleSpecifier = npm.descriptor.moduleSpecifier ?? npm.packageName;
       if (
         (moduleSpecifier !== npm.packageName && !moduleSpecifier.startsWith(`${npm.packageName}/`)) ||
@@ -233,16 +218,7 @@ export function compileDefinition(
       const identity = `${moduleSpecifier}:${npm.descriptor.generic ? "<call>" : [npm.descriptor.exportName, ...(npm.descriptor.methodPath ?? [])].join(".")}`;
       if (identities.has(identity)) throw new Error(`Duplicate node function: ${identity}`);
       identities.add(identity);
-      const customization = PluginNode.omit({
-        command: true,
-        language: true,
-        inputs: true,
-        outputs: true,
-        implementation: true,
-      })
-        .partial()
-        .strict()
-        .parse(item.arguments[1] ? literal(item.arguments[1]) : {});
+      const customization = customizationSchema2.parse(item.arguments[1] ? literal(item.arguments[1]) : {});
       const bound = new Set(Object.keys(customization.bindings ?? {}));
       for (const name of bound) {
         if (
@@ -254,15 +230,16 @@ export function compileDefinition(
         if (Object.hasOwn(customization.defaults ?? {}, name))
           throw new Error(`Bound SDK parameter cannot have a public default: ${name}`);
       }
+      const { properties: inputProperties, required: requiredInputs } = npm.descriptor.inputsSchema;
       const inputs = bound.size
         ? {
             ...npm.descriptor.inputsSchema,
             properties: Object.fromEntries(
-              Object.entries((npm.descriptor.inputsSchema.properties ?? {}) as Record<string, unknown>).filter(
-                ([name]) => !bound.has(name),
-              ),
+              Object.entries(JsonSchema.parse(inputProperties ?? {})).filter(([name]) => !bound.has(name)),
             ),
-            required: ((npm.descriptor.inputsSchema.required ?? []) as string[]).filter((name) => !bound.has(name)),
+            required: Array.isArray(requiredInputs)
+              ? requiredInputs.filter((name) => typeof name === "string" && !bound.has(name))
+              : [],
             additionalProperties: false,
           }
         : npm.descriptor.inputsSchema;
@@ -342,16 +319,7 @@ export function compileDefinition(
       return declaration.name.text;
     });
     const overrides = item.arguments[1] ? literal(item.arguments[1]) : {};
-    const customization = PluginNode.omit({
-      command: true,
-      language: true,
-      inputs: true,
-      outputs: true,
-      implementation: true,
-    })
-      .partial()
-      .strict()
-      .parse(overrides);
+    const customization = customizationSchema3.parse(overrides);
     if (
       kind === "project" &&
       Object.keys(customization).some((key) => !["label", "symbol", "description", "icon"].includes(key))
@@ -370,7 +338,9 @@ export function compileDefinition(
       const required: string[] = [];
       const inputProperties = Object.fromEntries(
         params.map((parameter, index) => {
-          const declaration = parameter.valueDeclaration as ts.ParameterDeclaration;
+          const declaration = parameter.valueDeclaration;
+          if (!declaration || !ts.isParameter(declaration))
+            throw new Error(`Function ${sourceName} needs named parameters`);
           const type = checker.getTypeOfSymbolAtLocation(parameter, declaration);
           const optional = !!declaration.questionToken || !!declaration.initializer;
           if (!optional) required.push(parameters[index]);
@@ -432,7 +402,8 @@ export function compileDefinition(
     [...fields].filter(([key]) => key !== "nodes" && key !== "clients").map(([key, value]) => [key, literal(value)]),
   );
   if (kind === "project" && Object.keys(metadata).length) throw new Error("defineProject accepts only nodes");
-  const { assets = [], library, ...pluginMetadata } = metadata;
+  const { assets = [], library, ...sourceMetadata } = metadata;
+  const pluginMetadata: Record<string, unknown> = sourceMetadata;
   if (Object.keys(declaredClients).length) pluginMetadata.clients = declaredClients;
   const npm = nodes.find((node) => node.npm)?.npm;
   const npmOnly =
@@ -494,7 +465,7 @@ export function compileDefinition(
     };
   }
   if (nodes.some((node) => node.npm?.descriptor.client)) {
-    const permissions = (pluginMetadata.permissions ?? []) as Array<CompileDefinitionPermissionsRecord>;
+    const permissions = manifestSchema.shape.permissions.parse(pluginMetadata.permissions);
     if (!permissions.some((permission) => permission.resource === "project_data"))
       pluginMetadata.permissions = [...permissions, { resource: "project_data", access: "read" }];
   }
@@ -505,10 +476,11 @@ export function compileDefinition(
       typeof library !== "object" ||
       Array.isArray(library) ||
       Object.keys(library).join() !== "entry" ||
-      typeof (library as CompileDefinitionResult).entry !== "string"
+      !("entry" in library) ||
+      typeof library.entry !== "string"
     )
       throw new Error("library must contain one literal entry path");
-    const path = (library as CompileDefinitionLibraryEntryRecord).entry;
+    const path = library.entry;
     if (
       !/^[a-zA-Z0-9_./-]+\.[cm]?ts$/.test(path) ||
       path.startsWith("/") ||
@@ -537,38 +509,34 @@ export function compileDefinition(
     pluginMetadata.library = { format: 1, entry: "library/index.js", types: "library/index.d.ts", exports };
     libraryEntry = { entry: path };
   }
-  if (!Array.isArray(assets) || assets.some((asset) => typeof asset !== "string"))
+  if (!Array.isArray(assets) || !assets.every((asset) => typeof asset === "string"))
     throw new Error("assets must contain literal paths");
   const manifest =
     kind === "plugin"
       ? PluginManifest.parse(
-          PluginManifest.innerType()
-            .strict()
-            .parse({
-              ...pluginMetadata,
-              nodes: nodes.map((node) => ({
-                id: node.customization.id ?? node.symbol,
-                ...node.customization,
-                implementation: node.npm
-                  ? {
-                      module: node.npm.descriptor.moduleSpecifier ?? node.npm.packageName,
-                      export: node.exportName,
-                      ...(node.npm.descriptor.methodPath ? { methodPath: node.npm.descriptor.methodPath } : {}),
-                      ...(node.npm.descriptor.outputStreams
-                        ? { outputStreams: node.npm.descriptor.outputStreams }
-                        : {}),
-                      parameters: node.npm.descriptor.params.map((param) => param.name),
-                      ...(node.npm.descriptor.params.some((param) => param.rest)
-                        ? { rest: node.npm.descriptor.params.find((param) => param.rest)!.name }
-                        : {}),
-                    }
-                  : { module: node.path, export: node.exportName, parameters: node.parameters },
-                inputs: node.inputs,
-                outputs: node.outputs,
-                language: "typescript",
-                command: `node ${node.npm ? "--experimental-import-meta-resolve " : ""}dist/index.js ${node.customization.id ?? node.symbol}`,
-              })),
-            }),
+          manifestSchema.parse({
+            ...pluginMetadata,
+            nodes: nodes.map((node) => ({
+              id: node.customization.id ?? node.symbol,
+              ...node.customization,
+              implementation: node.npm
+                ? {
+                    module: node.npm.descriptor.moduleSpecifier ?? node.npm.packageName,
+                    export: node.exportName,
+                    ...(node.npm.descriptor.methodPath ? { methodPath: node.npm.descriptor.methodPath } : {}),
+                    ...(node.npm.descriptor.outputStreams ? { outputStreams: node.npm.descriptor.outputStreams } : {}),
+                    parameters: node.npm.descriptor.params.map((param) => param.name),
+                    ...(node.npm.descriptor.params.some((param) => param.rest)
+                      ? { rest: node.npm.descriptor.params.find((param) => param.rest)!.name }
+                      : {}),
+                  }
+                : { module: node.path, export: node.exportName, parameters: node.parameters },
+              inputs: node.inputs,
+              outputs: node.outputs,
+              language: "typescript",
+              command: `node ${node.npm ? "--experimental-import-meta-resolve " : ""}dist/index.js ${node.customization.id ?? node.symbol}`,
+            })),
+          }),
         )
       : undefined;
   const diagnostics = ts
@@ -582,7 +550,7 @@ export function compileDefinition(
         getNewLine: () => "\n",
       }),
     );
-  return { kind, nodes, manifest, assets: assets as string[], ...(libraryEntry ? { library: libraryEntry } : {}) };
+  return { kind, nodes, manifest, assets, ...(libraryEntry ? { library: libraryEntry } : {}) };
 }
 
 export type {

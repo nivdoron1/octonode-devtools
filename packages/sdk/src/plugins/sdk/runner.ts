@@ -12,7 +12,7 @@ import {
 } from "../schema/plugin-sdk";
 import type { Envelope, NodeDefinition, ServiceDefinition, ServiceMethodSpec, NodeErrorOptions } from "./types";
 import { LANGUAGE } from "./constants";
-import { jsonSafetyError, validate } from "./json";
+import { runtimeJsonError, validate } from "./json";
 
 /**
  * A deliberate, terminal failure a node author can raise. The runner converts
@@ -75,7 +75,7 @@ const workerServiceInstances = new WeakMap<ServiceDefinition, Promise<object>>()
 const runServiceInstances = new WeakMap<ServiceDefinition, Map<string, Promise<object>>>();
 
 const isExplicitService = (node: NodeDefinition): node is ServiceDefinition =>
-  node.kind === "service" && "service" in node && !!(node as Partial<ServiceDefinition>).service;
+  node.kind === "service" && "service" in node && !!node.service;
 
 function requestedServiceMethod(node: ServiceDefinition, requested?: string): string | undefined {
   if (!requested || requested === node.id) return undefined;
@@ -119,10 +119,11 @@ async function serviceInstance(
       });
     runs.set(key, instance);
     if (runs.size > 100) {
-      const key = runs.keys().next().value as string;
-      const previous = runs.get(key)!;
-      runs.delete(key);
-      await disposeInstances(node, [previous]);
+      const oldest = runs.entries().next().value;
+      if (oldest) {
+        runs.delete(oldest[0]);
+        await disposeInstances(node, [oldest[1]]);
+      }
     }
   }
   return instance;
@@ -136,14 +137,14 @@ async function invokeServiceMethod(
   context: import("../schema/plugin-sdk").InvocationContext,
   invocationId: string,
 ): Promise<unknown> {
-  const instance = (await serviceInstance(node, context, invocationId)) as Record<string, unknown>;
+  const instance = await serviceInstance(node, context, invocationId);
   try {
-    const method = instance[methodName];
+    const method = Reflect.get(instance, methodName);
     if (typeof method !== "function")
       throw new Error(`service "${node.id}" does not implement exposed method "${methodName}"`);
-    const record = inputs && typeof inputs === "object" ? (inputs as Record<string, unknown>) : { value: inputs };
-    const args = spec.params?.length ? spec.params.map((name) => record[name]) : [inputs];
-    return await (method as (...args: unknown[]) => unknown).apply(instance, args);
+    const record = inputs && typeof inputs === "object" ? inputs : { value: inputs };
+    const args = spec.params?.length ? spec.params.map((name) => Reflect.get(record, name)) : [inputs];
+    return await Reflect.apply(method, instance, args);
   } finally {
     if (node.service.lifecycle === "invocation") await node.service.dispose?.(instance);
   }
@@ -215,6 +216,14 @@ export async function processRequest(node: NodeDefinition, raw: string): Promise
     node.defaults && request.inputs && typeof request.inputs === "object" && !Array.isArray(request.inputs)
       ? { ...node.defaults, ...request.inputs }
       : request.inputs;
+  const invalid = runtimeJsonError(inputs);
+  if (invalid)
+    return makeErrorResult(invocationId, {
+      code: "VALIDATION_ERROR",
+      message: `Inputs must be losslessly JSON-serializable: ${invalid}`,
+      diagnostic: diagnosticExplanation("serialization"),
+      retryable: false,
+    });
   const inputErrors = validate(methodSpec?.inputs ?? node.inputs, inputs);
   if (inputErrors.length > 0) {
     return makeErrorResult(invocationId, {
@@ -262,12 +271,7 @@ export async function processRequest(node: NodeDefinition, raw: string): Promise
     });
   }
 
-  let serializationError: string | undefined;
-  try {
-    serializationError = jsonSafetyError(outputs);
-  } catch (err) {
-    serializationError = `output inspection failed: ${describe(err)}`;
-  }
+  const serializationError = runtimeJsonError(outputs);
   if (serializationError) {
     return makeErrorResult(invocationId, {
       code: "VALIDATION_ERROR",

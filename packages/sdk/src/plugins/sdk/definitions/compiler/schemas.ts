@@ -20,7 +20,9 @@ export function schemaFor(
     if (members.length === 1) return schemaFor(checker, members[0], seen);
     if (members.every((item) => item.flags & ts.TypeFlags.BooleanLiteral)) return { type: "boolean" };
     if (members.every((item) => item.isStringLiteral() || item.isNumberLiteral())) {
-      const values = members.map((item) => (item as ts.LiteralType).value);
+      const values = members
+        .filter((item) => item.isStringLiteral() || item.isNumberLiteral())
+        .map((item) => item.value);
       if (values.every((value) => typeof value === typeof values[0])) return { type: typeof values[0], enum: values };
     }
     return fail();
@@ -30,8 +32,10 @@ export function schemaFor(
   if (type.flags & ts.TypeFlags.Number) return { type: "number" };
   if (type.flags & ts.TypeFlags.BooleanLike) return { type: "boolean" };
   if (type.flags & ts.TypeFlags.Null) return { type: "null" };
-  if (checker.isArrayType(type))
-    return { type: "array", items: schemaFor(checker, checker.getTypeArguments(type as ts.TypeReference)[0], next) };
+  if (checker.isArrayType(type)) {
+    const item = type.getNumberIndexType();
+    return item ? { type: "array", items: schemaFor(checker, item, next) } : fail();
+  }
   if (
     !(
       type.flags & ts.TypeFlags.Object ||

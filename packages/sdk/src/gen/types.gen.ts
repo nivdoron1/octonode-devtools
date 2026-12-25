@@ -196,6 +196,10 @@ export type PostApiAppsRuntimeExecutionsResponses = {
             workflowId: string;
             runId: string;
             env?: string;
+            sourceRevision?: string;
+            sourceBranch?: string;
+            artifactDigest?: string;
+            sourceCommit?: string;
             status: 'ok' | 'error' | 'partial';
             nodes: {
                 [key: string]: {
@@ -334,6 +338,10 @@ export type PostApiAppsRuntimeExecutionsResponses = {
             durationMs: number;
         };
         error?: string;
+        sourceRevision?: string;
+        sourceBranch?: string;
+        artifactDigest?: string;
+        sourceCommit?: string;
     };
 };
 
@@ -626,7 +634,7 @@ export type GetApiMarketplaceAppsResponses = {
                 apiVersion: '1';
                 hosting: 'self-hosted';
                 applicationUrl: string;
-                icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-end' | 'list-filter' | 'list-ordered' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
+                icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'files' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-collapse' | 'list-end' | 'list-filter' | 'list-minus' | 'list-ordered' | 'list-plus' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'trash-2' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
                 iconUrl?: string;
                 privacyUrl?: string;
                 supportUrl?: string;
@@ -642,7 +650,7 @@ export type GetApiMarketplaceAppsResponses = {
             } | {
                 apiVersion: '2';
                 hosting: 'extension-only';
-                icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-end' | 'list-filter' | 'list-ordered' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
+                icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'files' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-collapse' | 'list-end' | 'list-filter' | 'list-minus' | 'list-ordered' | 'list-plus' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'trash-2' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
                 iconUrl?: string;
                 settings?: Array<{
                     id: string;
@@ -661,7 +669,7 @@ export type GetApiMarketplaceAppsResponses = {
             } | {
                 apiVersion: '3';
                 hosting: 'extension-only';
-                icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-end' | 'list-filter' | 'list-ordered' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
+                icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'files' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-collapse' | 'list-end' | 'list-filter' | 'list-minus' | 'list-ordered' | 'list-plus' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'trash-2' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
                 iconUrl?: string;
                 settings?: Array<{
                     id: string;
@@ -675,7 +683,7 @@ export type GetApiMarketplaceAppsResponses = {
                     id: string;
                     target: 'app.page' | 'workspace.block' | 'shell.panel' | 'shell.dock' | 'project.tab' | 'project.overview.block' | 'workflow.tab' | 'workflow.inspector.block' | 'node.view' | 'node.inspector.tab' | 'node.inspector.block' | 'task.space.view' | 'task.details.tab' | 'task.details.block' | 'task.card.badge' | 'document.tab' | 'document.panel' | 'editor.panel' | 'git.diff.panel' | 'table.view' | 'execution.details.block' | 'app.settings.section' | 'project.settings.section' | 'project.action' | 'file.action' | 'editor.action' | 'editor.selection-action' | 'workflow.action' | 'workflow.canvas.action' | 'workflow.selection-action' | 'workflow.edge.action' | 'node.action' | 'task.space.action' | 'task.action' | 'document.action' | 'document.selection-action' | 'document.block.action' | 'document.slash-command' | 'document.review.action' | 'git.diff.action' | 'table.action' | 'execution.action';
                     title: string;
-                    icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-end' | 'list-filter' | 'list-ordered' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
+                    icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'files' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-collapse' | 'list-end' | 'list-filter' | 'list-minus' | 'list-ordered' | 'list-plus' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'trash-2' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
                     path: string;
                     sha256: string;
                     when?: {
@@ -690,7 +698,7 @@ export type GetApiMarketplaceAppsResponses = {
                     id: string;
                     target: 'shell.navbar.action' | 'shell.navigation.item' | 'shell.command';
                     title: string;
-                    icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-end' | 'list-filter' | 'list-ordered' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
+                    icon?: 'arrow-up-down' | 'asterisk' | 'binary' | 'bomb' | 'box' | 'boxes' | 'braces' | 'calculator' | 'calendar' | 'calendar-clock' | 'calendar-minus' | 'calendar-plus' | 'calendar-search' | 'camera' | 'case-lower' | 'case-upper' | 'chart-no-axes-column' | 'chart-no-axes-combined' | 'check-check' | 'chevron-left' | 'chevron-right' | 'chevrons-left' | 'chevrons-right' | 'circle-check' | 'circle-dashed' | 'circle-slash' | 'circle-x' | 'clock' | 'code' | 'copy-x' | 'corner-down-left' | 'database' | 'dices' | 'equal' | 'equal-not' | 'file-input' | 'file-output' | 'file-terminal' | 'file-text' | 'files' | 'filter' | 'fingerprint' | 'flag' | 'flask' | 'folder-plus' | 'folder-search' | 'function' | 'git-branch' | 'git-merge' | 'group' | 'hash' | 'hook' | 'house' | 'info' | 'key-round' | 'list' | 'list-check' | 'list-checks' | 'list-collapse' | 'list-end' | 'list-filter' | 'list-minus' | 'list-ordered' | 'list-plus' | 'list-restart' | 'list-start' | 'list-tree' | 'merge' | 'monitor' | 'octagon-x' | 'package' | 'package-x' | 'pencil' | 'play' | 'regex' | 'remove-formatting' | 'repeat' | 'repeat-2' | 'replace' | 'ruler' | 'scan-eye' | 'scissors' | 'search' | 'search-check' | 'server-cog' | 'settings' | 'shapes' | 'shield-alert' | 'shield-check' | 'shuffle' | 'sigma' | 'space' | 'split' | 'terminal' | 'test-tube' | 'text-cursor' | 'text-cursor-input' | 'ticket' | 'trash-2' | 'truck' | 'type' | 'typescript' | 'ungroup' | 'variable' | 'wand' | 'wave' | 'webhook' | 'workflow' | 'x';
                     opens: string;
                 }>;
                 locales?: {
@@ -786,10 +794,15 @@ export type GetApiRunsResponses = {
             owner: string;
             scope: 'user' | 'group' | 'org' | 'public';
             nodeCount?: number;
+            sourceCommit?: string;
             record: {
                 workflowId: string;
                 runId: string;
                 env?: string;
+                sourceRevision?: string;
+                sourceBranch?: string;
+                artifactDigest?: string;
+                sourceCommit?: string;
                 status: 'ok' | 'error' | 'partial';
                 nodes: {
                     [key: string]: {
@@ -977,10 +990,15 @@ export type GetApiRunsByRunIdResponses = {
         owner: string;
         scope: 'user' | 'group' | 'org' | 'public';
         nodeCount?: number;
+        sourceCommit?: string;
         record: {
             workflowId: string;
             runId: string;
             env?: string;
+            sourceRevision?: string;
+            sourceBranch?: string;
+            artifactDigest?: string;
+            sourceCommit?: string;
             status: 'ok' | 'error' | 'partial';
             nodes: {
                 [key: string]: {
@@ -1751,7 +1769,6 @@ export type GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberRespons
             closedAt: number | null;
             mergedAt: number | null;
         };
-        affectedProjectIds: Array<string>;
     };
 };
 
@@ -1919,7 +1936,6 @@ export type GetApiArchitecturesByArchitectureIdGithubPullRequestsByNumberWorkflo
             closedAt: number | null;
             mergedAt: number | null;
         };
-        affectedProjectIds: Array<string>;
         truncated: boolean;
         workflows: Array<{
             id: string;
@@ -2207,6 +2223,8 @@ export type GetApiProjectsByProjectIdCatalogDocumentData = {
         view?: string;
         generation?: string;
         baseRevision?: string;
+        workflowId?: string;
+        projection?: 'detail' | 'canvas';
     };
     url: '/api/projects/{projectId}/catalog/document';
 };
@@ -2596,6 +2614,806 @@ export type GetApiProjectsByProjectIdCatalogDocumentResponses = {
             deleteCount: number;
             values: Array<unknown>;
         }>;
+    } | {
+        references?: Array<{
+            nodeId: string;
+            label: string;
+            plugin?: string;
+            workflowId?: string;
+            source?: {
+                path: string;
+                symbol: string;
+                kind: 'module' | 'function';
+            };
+        }>;
+        revealed?: boolean;
+        presentation?: {
+            revision: string;
+            view?: string;
+            detail?: {
+                level?: 'files' | 'workflows' | 'steps';
+                maxCallDepth?: number;
+                maxDirectoryDepth?: number;
+            };
+            diagnostics: Array<string>;
+        };
+        triggers?: Array<{
+            id: string;
+            name: string;
+            enabled?: boolean;
+            kind: 'cron';
+            provider: 'native' | 'external';
+            expression: string;
+            timezone: string;
+            input?: {
+                [key: string]: unknown;
+            };
+        } | {
+            id: string;
+            name: string;
+            enabled?: boolean;
+            kind: 'webhook';
+            payloadPath?: string;
+        }>;
+        id: string;
+        executionId?: string;
+        revision: string;
+        source?: {
+            path: string;
+            symbol: string;
+            kind: 'module' | 'function';
+            checksum: string;
+        };
+        inputs?: {
+            [key: string]: unknown;
+        };
+        outputs?: {
+            [key: string]: unknown;
+        };
+        types?: {
+            [key: string]: {
+                [key: string]: unknown;
+            };
+        };
+        nodes: Array<{
+            flow?: {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'start';
+                parameters: {
+                    [key: string]: string;
+                };
+                output: string;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'literal';
+                value?: unknown;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'read';
+                slot: string;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'declare';
+                slot: string;
+                mutable: boolean;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'write';
+                slot: string;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'property';
+                key: string;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'object';
+                keys: Array<string>;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'array';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'binary';
+                operator: '+' | '-' | '*' | '/' | '%' | '===' | '!==' | '<' | '<=' | '>' | '>=';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'unary';
+                operator: '!' | '-' | '+';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'error';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'log';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'throw';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'return';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'if';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'guard';
+                recovery?: {
+                    slot?: string;
+                    body: Array<string>;
+                };
+                cleanup?: Array<string>;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'try';
+                handler?: string;
+                finalizer?: string;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'catch';
+                slot?: string;
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'finally';
+            } | {
+                args?: Array<string>;
+                body?: Array<string>;
+                alternate?: Array<string>;
+                owner?: string;
+                path?: 'try' | 'catch' | 'finally';
+                op: 'finish';
+            };
+            native?: string;
+            plugin?: string;
+            pluginVersion?: string;
+            pluginUi?: {
+                apiVersion: '1';
+                renderers: {
+                    [key: string]: {
+                        label: string;
+                        targets: {
+                            'node.inspector.inputs'?: string;
+                        };
+                    };
+                };
+            };
+            renderer?: string;
+            hiddenReason?: string;
+            color?: string;
+            style?: {
+                density?: 'compact' | 'comfortable';
+                radius?: 'sharp' | 'soft';
+            };
+            workflowId?: string;
+            recursion?: Array<{
+                via: Array<string>;
+                location: {
+                    path: string;
+                    start: number;
+                    end: number;
+                    line: number;
+                    column: number;
+                };
+            }>;
+            role?: 'entry' | 'step';
+            symbol?: string;
+            description?: string;
+            id: string;
+            language?: string;
+            icon?: string;
+            label?: string;
+            inputs?: {
+                [key: string]: unknown;
+            };
+            outputs?: {
+                [key: string]: unknown;
+            };
+            sourceExpressions?: {
+                [key: string]: string;
+            };
+            sourceValueModes?: {
+                [key: string]: 'direct' | 'conditional' | 'expression';
+            };
+            sourceScope?: boolean;
+            sourceExecution?: {
+                key: string;
+                entry?: boolean;
+                output?: boolean;
+                owner?: string;
+            };
+            sourceOperand?: {
+                owner: string;
+                port: string;
+                display?: boolean;
+                text?: string;
+            };
+            sourceParams?: {
+                [key: string]: unknown;
+            };
+            sourceVariable?: {
+                binding: string;
+                name: string;
+                operation: 'declare' | '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '**=' | '<<=' | '>>=' | '>>>=' | '&=' | '|=' | '^=' | '&&=' | '||=' | '??=' | '++' | '--';
+            };
+            sourceFallback?: 'expression' | 'statement' | 'function';
+            hasSdkClient?: boolean;
+            kind?: 'function' | 'class' | 'service' | 'const';
+            setup?: {
+                [key: string]: unknown;
+            };
+            provides?: Array<string>;
+            sourceLocation?: {
+                path: string;
+                line: number;
+                column: number;
+            };
+            serviceLifecycle?: 'invocation' | 'workflow-run' | 'worker';
+            runtime?: {
+                timeout_ms?: number;
+                retries?: number;
+                retry_backoff_ms?: number;
+                concurrency?: number;
+                async?: boolean;
+            };
+            command?: string;
+            disabled?: boolean;
+            position?: {
+                x: number;
+                y: number;
+            };
+            scope?: 'user' | 'group' | 'org' | 'public';
+            owner?: string;
+            expressions?: {
+                [key: string]: string;
+            };
+            bindings?: {
+                [key: string]: {
+                    kind: 'literal';
+                    value?: unknown;
+                    attachments?: {
+                        [key: string]: string;
+                    };
+                } | {
+                    kind: 'symbol';
+                    symbol: string;
+                    value?: unknown;
+                };
+            };
+        }>;
+        edges: Array<{
+            from: {
+                node: string;
+                output?: string;
+            };
+            to: {
+                node: string;
+                input?: string;
+            };
+            kind?: 'data' | 'dependency' | 'control';
+        }>;
+        promises?: Array<{
+            node: string;
+            mode: 'all' | 'allSettled' | 'race' | 'any' | 'reject' | 'settled' | 'then' | 'catch' | 'finally';
+        }>;
+        roots: Array<string>;
+        terminals: Array<string>;
+        stickyNotes?: Array<{
+            id: string;
+            position: {
+                x: number;
+                y: number;
+            };
+            size: {
+                width: number;
+                height: number;
+            };
+            text: string;
+            color: string;
+        }>;
+        groups?: Array<{
+            id: string;
+            position: {
+                x: number;
+                y: number;
+            };
+            size: {
+                width: number;
+                height: number;
+            };
+            label?: string;
+            nodeIds: Array<string>;
+        }>;
+    } | {
+        graph: {
+            references?: Array<{
+                nodeId: string;
+                label: string;
+                plugin?: string;
+                workflowId?: string;
+                source?: {
+                    path: string;
+                    symbol: string;
+                    kind: 'module' | 'function';
+                };
+            }>;
+            revealed?: boolean;
+            presentation?: {
+                revision: string;
+                view?: string;
+                detail?: {
+                    level?: 'files' | 'workflows' | 'steps';
+                    maxCallDepth?: number;
+                    maxDirectoryDepth?: number;
+                };
+                diagnostics: Array<string>;
+            };
+            triggers?: Array<{
+                id: string;
+                name: string;
+                enabled?: boolean;
+                kind: 'cron';
+                provider: 'native' | 'external';
+                expression: string;
+                timezone: string;
+                input?: {
+                    [key: string]: unknown;
+                };
+            } | {
+                id: string;
+                name: string;
+                enabled?: boolean;
+                kind: 'webhook';
+                payloadPath?: string;
+            }>;
+            id: string;
+            executionId?: string;
+            revision: string;
+            source?: {
+                path: string;
+                symbol: string;
+                kind: 'module' | 'function';
+                checksum: string;
+            };
+            inputs?: {
+                [key: string]: unknown;
+            };
+            outputs?: {
+                [key: string]: unknown;
+            };
+            types?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            nodes: Array<{
+                flow?: {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'start';
+                    parameters: {
+                        [key: string]: string;
+                    };
+                    output: string;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'literal';
+                    value?: unknown;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'read';
+                    slot: string;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'declare';
+                    slot: string;
+                    mutable: boolean;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'write';
+                    slot: string;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'property';
+                    key: string;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'object';
+                    keys: Array<string>;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'array';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'binary';
+                    operator: '+' | '-' | '*' | '/' | '%' | '===' | '!==' | '<' | '<=' | '>' | '>=';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'unary';
+                    operator: '!' | '-' | '+';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'error';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'log';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'throw';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'return';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'if';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'guard';
+                    recovery?: {
+                        slot?: string;
+                        body: Array<string>;
+                    };
+                    cleanup?: Array<string>;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'try';
+                    handler?: string;
+                    finalizer?: string;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'catch';
+                    slot?: string;
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'finally';
+                } | {
+                    args?: Array<string>;
+                    body?: Array<string>;
+                    alternate?: Array<string>;
+                    owner?: string;
+                    path?: 'try' | 'catch' | 'finally';
+                    op: 'finish';
+                };
+                native?: string;
+                plugin?: string;
+                pluginVersion?: string;
+                pluginUi?: {
+                    apiVersion: '1';
+                    renderers: {
+                        [key: string]: {
+                            label: string;
+                            targets: {
+                                'node.inspector.inputs'?: string;
+                            };
+                        };
+                    };
+                };
+                renderer?: string;
+                hiddenReason?: string;
+                color?: string;
+                style?: {
+                    density?: 'compact' | 'comfortable';
+                    radius?: 'sharp' | 'soft';
+                };
+                workflowId?: string;
+                recursion?: Array<{
+                    via: Array<string>;
+                    location: {
+                        path: string;
+                        start: number;
+                        end: number;
+                        line: number;
+                        column: number;
+                    };
+                }>;
+                role?: 'entry' | 'step';
+                symbol?: string;
+                description?: string;
+                id: string;
+                language?: string;
+                icon?: string;
+                label?: string;
+                inputs?: {
+                    [key: string]: unknown;
+                };
+                outputs?: {
+                    [key: string]: unknown;
+                };
+                sourceExpressions?: {
+                    [key: string]: string;
+                };
+                sourceValueModes?: {
+                    [key: string]: 'direct' | 'conditional' | 'expression';
+                };
+                sourceScope?: boolean;
+                sourceExecution?: {
+                    key: string;
+                    entry?: boolean;
+                    output?: boolean;
+                    owner?: string;
+                };
+                sourceOperand?: {
+                    owner: string;
+                    port: string;
+                    display?: boolean;
+                    text?: string;
+                };
+                sourceParams?: {
+                    [key: string]: unknown;
+                };
+                sourceVariable?: {
+                    binding: string;
+                    name: string;
+                    operation: 'declare' | '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '**=' | '<<=' | '>>=' | '>>>=' | '&=' | '|=' | '^=' | '&&=' | '||=' | '??=' | '++' | '--';
+                };
+                sourceFallback?: 'expression' | 'statement' | 'function';
+                hasSdkClient?: boolean;
+                kind?: 'function' | 'class' | 'service' | 'const';
+                setup?: {
+                    [key: string]: unknown;
+                };
+                provides?: Array<string>;
+                sourceLocation?: {
+                    path: string;
+                    line: number;
+                    column: number;
+                };
+                serviceLifecycle?: 'invocation' | 'workflow-run' | 'worker';
+                runtime?: {
+                    timeout_ms?: number;
+                    retries?: number;
+                    retry_backoff_ms?: number;
+                    concurrency?: number;
+                    async?: boolean;
+                };
+                command?: string;
+                disabled?: boolean;
+                position?: {
+                    x: number;
+                    y: number;
+                };
+                scope?: 'user' | 'group' | 'org' | 'public';
+                owner?: string;
+                expressions?: {
+                    [key: string]: string;
+                };
+                bindings?: {
+                    [key: string]: {
+                        kind: 'literal';
+                        value?: unknown;
+                        attachments?: {
+                            [key: string]: string;
+                        };
+                    } | {
+                        kind: 'symbol';
+                        symbol: string;
+                        value?: unknown;
+                    };
+                };
+            }>;
+            edges: Array<{
+                from: {
+                    node: string;
+                    output?: string;
+                };
+                to: {
+                    node: string;
+                    input?: string;
+                };
+                kind?: 'data' | 'dependency' | 'control';
+            }>;
+            promises?: Array<{
+                node: string;
+                mode: 'all' | 'allSettled' | 'race' | 'any' | 'reject' | 'settled' | 'then' | 'catch' | 'finally';
+            }>;
+            roots: Array<string>;
+            terminals: Array<string>;
+            stickyNotes?: Array<{
+                id: string;
+                position: {
+                    x: number;
+                    y: number;
+                };
+                size: {
+                    width: number;
+                    height: number;
+                };
+                text: string;
+                color: string;
+            }>;
+            groups?: Array<{
+                id: string;
+                position: {
+                    x: number;
+                    y: number;
+                };
+                size: {
+                    width: number;
+                    height: number;
+                };
+                label?: string;
+                nodeIds: Array<string>;
+            }>;
+        };
+        summary: {
+            icon?: string;
+            color?: string;
+            style?: {
+                density?: 'compact' | 'comfortable';
+                radius?: 'sharp' | 'soft';
+            };
+            source?: {
+                path: string;
+                symbol: string;
+                kind: 'module' | 'function';
+                checksum: string;
+            };
+            label?: string;
+            archived?: boolean;
+            id: string;
+            description?: string;
+            nodeCount: number;
+            edgeCount: number;
+            scope?: 'user' | 'group' | 'org' | 'public';
+            owner?: string;
+            active?: boolean;
+            tags?: Array<string>;
+            folder?: string;
+            createdAt?: number;
+            updatedAt?: number;
+        };
+        draftNodeLabels?: {
+            [key: string]: string;
+        };
     };
 };
 
@@ -2763,7 +3581,10 @@ export type GetApiProjectsByProjectIdFilesData = {
     path: {
         projectId: string;
     };
-    query?: never;
+    query?: {
+        workspace?: string;
+        project?: string;
+    };
     url: '/api/projects/{projectId}/files';
 };
 
@@ -2797,7 +3618,12 @@ export type GetApiProjectsByProjectIdInstructionsData = {
     path: {
         projectId: string;
     };
-    query?: never;
+    query?: {
+        workspace?: string;
+        project?: string;
+        computer?: string;
+        checkout?: string;
+    };
     url: '/api/projects/{projectId}/instructions';
 };
 
@@ -2848,7 +3674,10 @@ export type DeleteApiProjectsByProjectIdFilesContentData = {
     path: {
         projectId: string;
     };
-    query?: never;
+    query?: {
+        workspace?: string;
+        project?: string;
+    };
     url: '/api/projects/{projectId}/files/content';
 };
 
@@ -2898,6 +3727,8 @@ export type GetApiProjectsByProjectIdFilesContentData = {
         projectId: string;
     };
     query: {
+        workspace?: string;
+        project?: string;
         path: string;
         checkpoint?: 'true';
     };
@@ -4431,7 +5262,10 @@ export type PostApiProjectsByProjectIdFilesContentData = {
     path: {
         projectId: string;
     };
-    query?: never;
+    query?: {
+        workspace?: string;
+        project?: string;
+    };
     url: '/api/projects/{projectId}/files/content';
 };
 
@@ -5194,7 +6028,10 @@ export type PutApiProjectsByProjectIdFilesContentData = {
     path: {
         projectId: string;
     };
-    query?: never;
+    query?: {
+        workspace?: string;
+        project?: string;
+    };
     url: '/api/projects/{projectId}/files/content';
 };
 
@@ -5958,7 +6795,10 @@ export type PostApiProjectsByProjectIdCompileData = {
     path: {
         projectId: string;
     };
-    query?: never;
+    query?: {
+        project?: string;
+        workspace?: string;
+    };
     url: '/api/projects/{projectId}/compile';
 };
 
@@ -6035,6 +6875,7 @@ export type GetApiProjectsByProjectIdPackageExportsResponses = {
             spec: string;
             version: string | null;
             pluginId: string | null;
+            publicRegistry?: true;
         }>;
         exports: Array<{
             name: string;
@@ -7557,6 +8398,10 @@ export type PostApiWorkflowsByWorkflowIdTriggersByTriggerIdEventsResponses = {
             workflowId: string;
             runId: string;
             env?: string;
+            sourceRevision?: string;
+            sourceBranch?: string;
+            artifactDigest?: string;
+            sourceCommit?: string;
             status: 'ok' | 'error' | 'partial';
             nodes: {
                 [key: string]: {
@@ -7695,6 +8540,10 @@ export type PostApiWorkflowsByWorkflowIdTriggersByTriggerIdEventsResponses = {
             durationMs: number;
         };
         error?: string;
+        sourceRevision?: string;
+        sourceBranch?: string;
+        artifactDigest?: string;
+        sourceCommit?: string;
     };
 };
 
@@ -7912,6 +8761,10 @@ export type PostApiWorkflowsByWorkflowIdExecutionsResponses = {
             workflowId: string;
             runId: string;
             env?: string;
+            sourceRevision?: string;
+            sourceBranch?: string;
+            artifactDigest?: string;
+            sourceCommit?: string;
             status: 'ok' | 'error' | 'partial';
             nodes: {
                 [key: string]: {
@@ -8050,6 +8903,10 @@ export type PostApiWorkflowsByWorkflowIdExecutionsResponses = {
             durationMs: number;
         };
         error?: string;
+        sourceRevision?: string;
+        sourceBranch?: string;
+        artifactDigest?: string;
+        sourceCommit?: string;
     };
 };
 
@@ -8163,6 +9020,10 @@ export type GetApiExecutionsByRunIdResponses = {
             workflowId: string;
             runId: string;
             env?: string;
+            sourceRevision?: string;
+            sourceBranch?: string;
+            artifactDigest?: string;
+            sourceCommit?: string;
             status: 'ok' | 'error' | 'partial';
             nodes: {
                 [key: string]: {
@@ -8301,6 +9162,10 @@ export type GetApiExecutionsByRunIdResponses = {
             durationMs: number;
         };
         error?: string;
+        sourceRevision?: string;
+        sourceBranch?: string;
+        artifactDigest?: string;
+        sourceCommit?: string;
     };
 };
 
@@ -8312,6 +9177,7 @@ export type GetApiExecutionsByRunIdEventsData = {
         runId: string;
     };
     query?: {
+        project?: string;
         after?: number;
     };
     url: '/api/executions/{runId}/events';
@@ -8329,7 +9195,9 @@ export type PostApiExecutionsByRunIdCancelData = {
     path: {
         runId: string;
     };
-    query?: never;
+    query?: {
+        project?: string;
+    };
     url: '/api/executions/{runId}/cancel';
 };
 
@@ -8464,6 +9332,7 @@ export type GetApiWorkflowsData = {
     path?: never;
     query?: {
         view?: string;
+        generation?: string;
         archived?: 'true' | 'false';
         scope?: string;
         q?: string;
@@ -8548,6 +9417,15 @@ export type PostApiWorkflowsData = {
         id?: string;
         label?: string;
         description?: string;
+        source?: {
+            path: string;
+            symbol: string;
+            revision: string;
+        };
+        sourceFile?: {
+            path: string;
+            symbol: string;
+        };
     };
     path?: never;
     query?: never;
@@ -9198,6 +10076,9 @@ export type PostApiWorkflowsByWorkflowIdTopologyErrors = {
             }>;
         };
         revision: string;
+    } | {
+        error: string;
+        code: 'SOURCE_WRITE_AUTHORITY_CHANGED';
     };
 };
 
@@ -9806,6 +10687,7 @@ export type GetApiMarketplaceData = {
     query?: {
         workspace?: string;
         q?: string;
+        npmPackage?: string;
         category?: string;
         tag?: string;
         installed?: 'true' | 'false';
@@ -10209,6 +11091,43 @@ export type GetApiMarketplacePluginsByIdResponses = {
             constants: Array<string>;
             classes: Array<string>;
         };
+        serviceDiscovery?: Array<{
+            kind: 'listener';
+            call: {
+                module: string;
+                export: string;
+                member?: string;
+            } | {
+                factory: {
+                    module: string;
+                    export: string;
+                    member?: string;
+                };
+                member: string;
+            };
+        } | {
+            kind: 'route';
+            call: {
+                module: string;
+                export: string;
+                member?: string;
+            } | {
+                factory: {
+                    module: string;
+                    export: string;
+                    member?: string;
+                };
+                member: string;
+            };
+            method: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'ALL' | {
+                argument: number;
+                property?: string;
+            };
+            path: {
+                argument: number;
+                property?: string;
+            };
+        }>;
         official?: boolean;
         installCount?: number;
         ratingCount?: number;
@@ -10845,6 +11764,43 @@ export type GetApiPluginsByPluginIdResponses = {
             constants: Array<string>;
             classes: Array<string>;
         };
+        serviceDiscovery?: Array<{
+            kind: 'listener';
+            call: {
+                module: string;
+                export: string;
+                member?: string;
+            } | {
+                factory: {
+                    module: string;
+                    export: string;
+                    member?: string;
+                };
+                member: string;
+            };
+        } | {
+            kind: 'route';
+            call: {
+                module: string;
+                export: string;
+                member?: string;
+            } | {
+                factory: {
+                    module: string;
+                    export: string;
+                    member?: string;
+                };
+                member: string;
+            };
+            method: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'ALL' | {
+                argument: number;
+                property?: string;
+            };
+            path: {
+                argument: number;
+                property?: string;
+            };
+        }>;
         installed: true;
         connections?: {
             [key: string]: {
@@ -11521,6 +12477,7 @@ export type PostApiNativeNodesByCatalogIdMaterializeResponses = {
                 [key: string]: unknown;
             };
             requiredEnv?: Array<string>;
+            allowedEnv?: Array<string>;
             workflowId?: string;
             kind?: 'function' | 'class' | 'service' | 'const';
             cwd?: string;

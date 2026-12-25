@@ -14,7 +14,7 @@ export function AppAccessScreen({ status }: AppAccessScreenProps) {
   const [language, setLanguage] = useState<keyof typeof locales>("en");
   useEffect(() => {
     const lang = (document.documentElement.lang || navigator.language).split("-")[0];
-    if (Object.prototype.hasOwnProperty.call(locales, lang)) setLanguage(lang as keyof typeof locales);
+    if (lang === "en" || lang === "de" || lang === "fr" || lang === "es" || lang === "ja") setLanguage(lang);
   }, []);
   const t = locales[language];
   const connecting = status === "connecting";
