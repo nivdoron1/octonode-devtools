@@ -13,7 +13,22 @@ function extensionCode(target: ContributionApp["extensions"][number]["target"]) 
   if((APP_ACTION_TARGETS as readonly string[]).includes(target)) return `import {defineAction} from "@octonodes/ui-extensions";\nexport default defineAction(${JSON.stringify(target)}, async api => { await api.ui.openAssistant("Explain this selection and suggest improvements."); });\n`;
   if(target === "node.view") return `import {defineExtension,Section,useExtension} from "@octonodes/ui-extensions/react";\nexport default defineExtension("node.view",function Nodes(){const api=useExtension("node.view");return <>{api.context.nodes?.map(node=><Section key={node.id} title={node.id}>{node.label || node.id}</Section>)}</>;});\n`;
   if(target === "task.card.badge") return `import {Fragment} from "react";\nimport {defineExtension,Section,useExtension} from "@octonodes/ui-extensions/react";\nexport default defineExtension("task.card.badge",function Badges(){const api=useExtension("task.card.badge");return <Fragment>{api.context.tasks?.map(task=><Section key={task.itemId} title={task.itemId}>Ready for review</Section>)}</Fragment>;});\n`;
-  if(target !== "workspace.block" && target !== "app.page") return `import {defineExtension,Section,Button,useExtension} from "@octonodes/ui-extensions/react";\nexport default defineExtension(${JSON.stringify(target)},function Tool(){const api=useExtension(${JSON.stringify(target)});return <Section title="Workspace assistant"><Button onPress={()=>void api.ui.openAssistant("Help me with this workspace.")}>Open assistant</Button></Section>;});\n`;
+  if(target !== "workspace.block" && target !== "app.page") return `import { useState } from "react";
+import { defineExtension, Section, Button, useExtension } from "@octonodes/ui-extensions/react";
+export default defineExtension(${JSON.stringify(target)}, function Tool() {
+  const api = useExtension(${JSON.stringify(target)});
+  const [notice, setNotice] = useState("");
+  async function openAssistant() {
+    setNotice("");
+    try {
+      await api.ui.openAssistant("Help me with this workspace.");
+    } catch {
+      setNotice("Assistant unavailable. Check your workspace and app permissions.");
+    }
+  }
+  return <Section title="Workspace assistant"><Button onPress={openAssistant}>Open assistant</Button>{notice}</Section>;
+});
+`;
   return `import { defineExtension, Section } from "@octonodes/ui-extensions/react";
 import { getAppSession } from "@octonodes/ui-extensions";
 export default defineExtension(${JSON.stringify(target)}, function Notice() {
