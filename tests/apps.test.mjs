@@ -19,7 +19,11 @@ test("app CLI creates, compiles, extends and validates an app without authentica
     const root = join(parent, "notice");
     symlinkSync(dependencies, join(root, "node_modules"), "dir");
     const descriptor = join(root, "octonode.app.json");
-    const source = readFileSync(descriptor, "utf8");
+    const app = JSON.parse(readFileSync(descriptor, "utf8"));
+    writeFileSync(descriptor, JSON.stringify({ ...app, releaseNotes: "x".repeat(4001) }));
+    assert.notEqual(run(root, "build").status, 0);
+    const source = JSON.stringify({ ...app, releaseNotes: "  Adds the notice panel.  " });
+    writeFileSync(descriptor, source);
     assert.equal(JSON.parse(source).extensions[0].target, "shell.panel");
     assert.doesNotMatch(source, /sha256|applicationUrl/);
     const typecheck = spawnSync(process.execPath, [join(dependencies, "typescript/bin/tsc"), "--noEmit"], {
@@ -28,6 +32,7 @@ test("app CLI creates, compiles, extends and validates an app without authentica
     });
     assert.equal(typecheck.status, 0, typecheck.stdout + typecheck.stderr);
     const result = JSON.parse(ok(run(root, "build")).stdout);
+    assert.equal(result.manifest.app.releaseNotes, "Adds the notice panel.");
     assert.equal(result.manifest.app.apiVersion,"3");
     assert.equal(result.manifest.app.launchers[0].target,"shell.navbar.action");
     assert.equal(result.manifest.app.hosting, "extension-only");

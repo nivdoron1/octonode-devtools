@@ -39,6 +39,8 @@ export type ExtensionApi = {
       draftRevision: number;
       content: string;
       mode: "append" | "replace" | "replace-selection";
+      /** Complete replacements for up to seven other clean, open files in this worktree. */
+      files?: { path: string; baseRevision: string; content: string }[];
     }): Promise<void>;
   };
   tabs: {

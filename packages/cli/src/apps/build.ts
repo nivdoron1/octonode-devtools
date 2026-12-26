@@ -81,6 +81,7 @@ export async function buildAppProject(directory: string, applicationUrl?: string
       description: source.description,
       nodes: [],
       app: {
+        releaseNotes: source.releaseNotes,
         apiVersion: "1",
         hosting: "self-hosted",
         applicationUrl: normalized.origin,

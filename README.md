@@ -57,6 +57,10 @@ npm test
 npm run dev
 ```
 
+To describe a release, add `releaseNotes` to the top level of `octonode.app.json`.
+The CLI trims the text and includes it in the manifest submitted for review. Use 1–4,000
+characters or omit the field. Changing the notes on a published app requires a new version.
+
 The project contains `octonode.app.json`, a React page, a backend, a Projects route, and a
 build check. New full apps start with an animated workspace overview, light/dark
 styling, and reduced-motion support. The React page verifies the workspace session before showing content and registers its navigation in Studio. Yarn workspaces use the generated `installConfig.hoistingLimits: workspaces`. `app dev` runs a live preview and automatically provisions a
