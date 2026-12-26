@@ -107,6 +107,7 @@ export const WORKSPACE_ACTIONS = [
 
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
+export const APP_RELEASE_NOTES_MAX_LENGTH = 4000;
 export const APP_ACTIONS = [
   "projects:read",
   "data:read",

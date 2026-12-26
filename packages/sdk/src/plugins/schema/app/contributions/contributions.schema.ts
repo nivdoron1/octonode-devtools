@@ -133,6 +133,19 @@ export const appHostRequestSchema = z.discriminatedUnion("command", [
       draftRevision: z.number().int().nonnegative(),
       content: z.string().max(12000),
       mode: z.enum(["append", "replace", "replace-selection"]),
+      files: z
+        .array(
+          z
+            .object({
+              path: z.string().min(1).max(512),
+              baseRevision: z.string().min(1).max(240),
+              content: z.string().max(12000),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(7)
+        .optional(),
     })
     .strict(),
 ]);

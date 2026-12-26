@@ -5,6 +5,7 @@ export interface AppSource {
   name: string;
   version: string;
   description?: string;
+  releaseNotes?: string;
   web?: { entry: string; platform?: "plain" | "vite" | "next"; applicationUrl?: string; requestedActions?: AppAction[] };
   settings?: ExtensionOnlyApp["settings"];
   requestedActions?: AppAction[];

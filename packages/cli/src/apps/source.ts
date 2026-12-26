@@ -25,16 +25,19 @@ export function appManifest(source: AppSource, hashes: string[] = []) {
     description: source.description,
     nodes: [],
     app: source.web ? {
+      releaseNotes: source.releaseNotes,
       apiVersion: "1", hosting: "self-hosted",
       applicationUrl: source.web.applicationUrl ?? "https://development.example",
       redirectUrls: [source.web.applicationUrl ?? "https://development.example"],
       requestedActions: source.web.requestedActions ?? [],
       extensions: source.extensions.map((extension, index) => ({ id: extension.id, target: extension.target, url: `${source.web!.applicationUrl ?? "https://development.example"}/extensions/${extension.id}.js`, sha256: hashes[index] ?? `sha256:${"0".repeat(64)}` })),
     } : source.apiVersion === "octonode.app/v2" ? {
+      releaseNotes: source.releaseNotes,
       apiVersion:"3",hosting:"extension-only",settings:source.settings,locales:source.locales,
       requestedActions:source.requestedActions ?? [],launchers:source.launchers ?? [],
       extensions:source.extensions.map(({entry,...extension},index)=>({...extension,path:`extensions/${extension.id}.js`,sha256:hashes[index] ?? `sha256:${"0".repeat(64)}`})),
     } : {
+      releaseNotes: source.releaseNotes,
       apiVersion: "2",
       hosting: "extension-only",
       settings: source.settings,
@@ -56,7 +59,7 @@ export function readAppSource(root: string): AppSource {
     throw new Error("Expected an octonode.app/v1 or octonode.app/v2 source descriptor");
   if (
     Object.keys(source).some(
-      (key) => !["apiVersion", "id", "name", "version", "description", "settings", "extensions", "web",...(source.apiVersion === "octonode.app/v2" ? ["requestedActions","locales","launchers"] : [])].includes(key),
+      (key) => !["apiVersion", "id", "name", "version", "description", "releaseNotes", "settings", "extensions", "web",...(source.apiVersion === "octonode.app/v2" ? ["requestedActions","locales","launchers"] : [])].includes(key),
     )
   )
     throw new Error("Unknown app source field");

@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { appContributionSchema, appLauncherSchema } from "./contributions/contributions.schema";
 import { APP_VIEW_TARGETS } from "./contributions/constants";
-import { APP_ACTIONS } from "../constants/constants";
+import { APP_ACTIONS, APP_RELEASE_NOTES_MAX_LENGTH } from "../constants";
 import { IconName } from "../icons.schema";
 
 export const AppAction = z.enum(APP_ACTIONS);
@@ -61,6 +61,7 @@ export const SelfHostedApp = z
     iconUrl: appUrl.optional(),
     privacyUrl: appUrl.optional(),
     supportUrl: appUrl.optional(),
+    releaseNotes: z.string().trim().min(1).max(APP_RELEASE_NOTES_MAX_LENGTH).optional(),
     redirectUrls: z.array(appUrl).min(1).max(10),
     webhookUrl: appUrl.optional(),
     requestedActions: z
@@ -118,6 +119,7 @@ const extensionOnlyAppSchema = z
       .default([]),
     privacyUrl: appUrl.optional(),
     supportUrl: appUrl.optional(),
+    releaseNotes: z.string().trim().min(1).max(APP_RELEASE_NOTES_MAX_LENGTH).optional(),
     requestedActions: z
       .array(AppAction)
       .max(0)

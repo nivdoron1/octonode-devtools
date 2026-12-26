@@ -3261,11 +3261,11 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 
 // packages/plugin/src/consumer/lifecycle.ts
-var import_node_fs26 = require("node:fs");
+var import_node_fs27 = require("node:fs");
 var import_node_path26 = require("node:path");
 
 // packages/plugin/src/lifecycle.ts
-var import_node_fs13 = require("node:fs");
+var import_node_fs14 = require("node:fs");
 var import_node_path13 = require("node:path");
 var import_semver6 = __toESM(require_semver2());
 
@@ -3710,6 +3710,7 @@ var WORKSPACE_ACTIONS = [
   "remote:execute",
   "remote:manage"
 ];
+var APP_RELEASE_NOTES_MAX_LENGTH = 4e3;
 var APP_ACTIONS = [
   "projects:read",
   "data:read",
@@ -7141,7 +7142,14 @@ var appHostRequestSchema = import_zod25.z.discriminatedUnion("command", [
     baseRevision: import_zod25.z.string().min(1).max(240),
     draftRevision: import_zod25.z.number().int().nonnegative(),
     content: import_zod25.z.string().max(12e3),
-    mode: import_zod25.z.enum(["append", "replace", "replace-selection"])
+    mode: import_zod25.z.enum(["append", "replace", "replace-selection"]),
+    files: import_zod25.z.array(
+      import_zod25.z.object({
+        path: import_zod25.z.string().min(1).max(512),
+        baseRevision: import_zod25.z.string().min(1).max(240),
+        content: import_zod25.z.string().max(12e3)
+      }).strict()
+    ).min(1).max(7).optional()
   }).strict()
 ]);
 
@@ -7169,6 +7177,7 @@ var SelfHostedApp = import_zod26.z.object({
   iconUrl: appUrl.optional(),
   privacyUrl: appUrl.optional(),
   supportUrl: appUrl.optional(),
+  releaseNotes: import_zod26.z.string().trim().min(1).max(APP_RELEASE_NOTES_MAX_LENGTH).optional(),
   redirectUrls: import_zod26.z.array(appUrl).min(1).max(10),
   webhookUrl: appUrl.optional(),
   requestedActions: import_zod26.z.array(AppAction).max(APP_ACTIONS.length).default([]).refine((actions) => new Set(actions).size === actions.length, "App actions must be unique"),
@@ -7208,6 +7217,7 @@ var extensionOnlyAppSchema = import_zod26.z.object({
   ).max(32).default([]),
   privacyUrl: appUrl.optional(),
   supportUrl: appUrl.optional(),
+  releaseNotes: import_zod26.z.string().trim().min(1).max(APP_RELEASE_NOTES_MAX_LENGTH).optional(),
   requestedActions: import_zod26.z.array(AppAction).max(0).default([]).refine((actions) => new Set(actions).size === actions.length, "App actions must be unique"),
   extensions: import_zod26.z.array(
     import_zod26.z.object({
@@ -8026,6 +8036,7 @@ var graphNodeSchema = SourceOperandView.optional();
 
 // packages/schema/src/source/actions.schema.ts
 var import_zod34 = require("zod");
+var statementPoint = SourceLocation.pick({ line: true, column: true });
 var sourceActionSchema = import_zod34.z.object({
   revision: import_zod34.z.string(),
   apply: import_zod34.z.boolean().optional(),
@@ -8037,6 +8048,21 @@ var sourceActionSchema = import_zod34.z.object({
       end: import_zod34.z.number().int().positive(),
       expected: import_zod34.z.string().min(1).max(4 * 1024 * 1024),
       source: import_zod34.z.string().min(1).max(4 * 1024 * 1024)
+    }),
+    import_zod34.z.object({
+      kind: import_zod34.z.literal("prepend-workflow-statement"),
+      symbolId: import_zod34.z.string().min(1),
+      checksum: import_zod34.z.string().regex(/^[a-f0-9]{64}$/),
+      source: import_zod34.z.string().trim().min(1).max(1e4)
+    }),
+    import_zod34.z.object({
+      kind: import_zod34.z.literal("insert-workflow-edge-statement"),
+      symbolId: import_zod34.z.string().min(1),
+      checksum: import_zod34.z.string().regex(/^[a-f0-9]{64}$/),
+      branch: import_zod34.z.enum(["true", "false"]).optional(),
+      from: statementPoint,
+      to: statementPoint,
+      source: import_zod34.z.string().trim().min(1).max(1e4)
     }),
     import_zod34.z.object({
       kind: import_zod34.z.literal("insert-workflow-statement"),
@@ -9457,6 +9483,15 @@ var UpdateProjectInput = import_zod47.z.object({
 
 // packages/schema/src/app/runtime.schema.ts
 var projectId = import_zod48.z.string().min(1).max(128);
+var digest3 = import_zod48.z.string().regex(/^[a-f0-9]{64}$/);
+var appEditReceiptSchema = import_zod48.z.object({
+  operation: digest3,
+  target: digest3,
+  projectId,
+  fileCount: import_zod48.z.number().int().min(1).max(8),
+  outcome: import_zod48.z.enum(["approved", "applied", "failed"])
+}).strict();
+var appEditResultSchema = import_zod48.z.object({ accepted: import_zod48.z.boolean() }).strict();
 var tableId = import_zod48.z.string().min(1).max(128);
 var rowId = import_zod48.z.string().min(1).max(128);
 var appDataRequestSchema = import_zod48.z.discriminatedUnion("operation", [
@@ -12539,7 +12574,8 @@ var sourceWorkspaceFileSchema = import_zod83.z.object({
   path: sourceWorkspaceStoredPathSchema,
   revision: sourceWorkspaceDigestSchema,
   size: import_zod83.z.number().int().min(0).max(PROJECT_DOCUMENT_MAX_BYTES),
-  mode: import_zod83.z.union([import_zod83.z.literal(420), import_zod83.z.literal(493)]).default(420)
+  mode: import_zod83.z.union([import_zod83.z.literal(420), import_zod83.z.literal(493)]).default(420),
+  gitBlob: import_zod83.z.string().regex(/^[a-f0-9]{40}$/).optional()
 }).refine(
   (file) => file.size <= (PROJECT_DOCUMENT_FILENAMES.has(file.path) ? PROJECT_DOCUMENT_MAX_BYTES : SOURCE_WORKSPACE_FILE_MAX_BYTES),
   "Source file exceeds its file limit"
@@ -12616,8 +12652,15 @@ var sourceWorkspaceCatalogFenceSchema = import_zod83.z.object({
   global: catalogHeadSchema.nullable(),
   projection: import_zod83.z.string().uuid().nullable()
 });
+var sourceGitBranchSchema = import_zod83.z.object({
+  branch: import_zod83.z.string().min(1).max(240).regex(/^(?!-)[A-Za-z0-9._/-]+$/).refine((branch) => !branch.includes("..")),
+  projectPath: import_zod83.z.string().min(1).max(1024)
+});
 var sourceWorkspaceManagedSaveSchema = sourceWorkspaceStoredSaveSchema.extend({
   previousManifestDigest: sourceWorkspaceDigestSchema,
+  workflowEditDigest: sourceWorkspaceDigestSchema.optional(),
+  ownerGit: import_zod83.z.literal(true).optional(),
+  previousPointerEtag: import_zod83.z.string().min(1).max(128).optional(),
   publication: import_zod83.z.object({ catalogFence: sourceWorkspaceCatalogFenceSchema, scope: catalogScopeSchema }).optional()
 }).refine(
   (input) => input.changes.every((change) => change.content === null || change.executable !== void 0),
@@ -12646,6 +12689,8 @@ var sourceWorkspaceFileRecordSchema = import_zod83.z.object({
 });
 var sourceWorkspaceContentSchema = sourceWorkspaceFileRecordSchema.extend({ content: import_zod83.z.string() });
 var sourceWorkspaceReceiptSchema = import_zod83.z.object({
+  git: sourceGitBranchSchema.extend({ commit: import_zod83.z.string().regex(/^[a-f0-9]{40}$/) }).optional(),
+  workflowEditDigest: sourceWorkspaceDigestSchema.optional(),
   operationId: import_zod83.z.string().uuid(),
   previousRevision: sourceWorkspaceDigestSchema,
   previousManifestDigest: sourceWorkspaceDigestSchema.optional(),
@@ -12699,7 +12744,9 @@ var sourceWorkspacePreparationSchema = sourceWorkspaceStatusSchema.extend({
   publicationPending: import_zod83.z.boolean(),
   catalogFence: sourceWorkspaceCatalogFenceSchema,
   managedSave: import_zod83.z.boolean(),
-  managedPublication: import_zod83.z.boolean()
+  managedPublication: import_zod83.z.boolean(),
+  ownerGit: import_zod83.z.boolean().optional(),
+  protection: import_zod83.z.object({ head: sourceWorkspaceHeadSchema, manifestDigest: sourceWorkspaceDigestSchema, etag: import_zod83.z.string().min(1) }).optional()
 });
 var sourceWorkspaceCommitResultSchema = import_zod83.z.object({
   receipt: sourceWorkspaceReceiptSchema,
@@ -21088,6 +21135,14 @@ var workItemMutationShape = {
   releaseIds: import_zod101.z.array(entityIdSchema).max(20)
 };
 var workItemCreateSchema = import_zod101.z.object({
+  review: import_zod101.z.object({
+    documentId: entityIdSchema,
+    documentRevision: entityIdSchema,
+    threadId: entityIdSchema,
+    threadVersion: revisionSchema,
+    commentId: entityIdSchema,
+    commentVersion: revisionSchema
+  }).strict().optional(),
   typeId: workItemMutationShape.typeId,
   title: workItemMutationShape.title,
   description: workItemMutationShape.description.optional(),
@@ -21123,7 +21178,7 @@ var workItemChangesShape = {
 var workItemUpdateSchema = import_zod101.z.object({ ...workItemChangesShape, expectedVersion: revisionSchema }).strict().refine((changes) => Object.keys(changes).length > 1, "at least one work item change is required");
 var workItemVersionedRefSchema = import_zod101.z.object({ itemId: entityIdSchema, expectedVersion: revisionSchema }).strict();
 var workItemBulkSchema = import_zod101.z.object({
-  create: import_zod101.z.array(workItemCreateSchema.omit({ clientMutationId: true })).max(WORK_ITEM_BULK_LIMIT).default([]),
+  create: import_zod101.z.array(workItemCreateSchema.omit({ clientMutationId: true, review: true })).max(WORK_ITEM_BULK_LIMIT).default([]),
   update: import_zod101.z.array(
     workItemVersionedRefSchema.extend({
       changes: import_zod101.z.object(workItemChangesShape).strict().refine((changes) => Object.keys(changes).length > 0, "at least one work item change is required")
@@ -21732,6 +21787,7 @@ var frontendBuildInputSchema = import_zod111.z.object({
 });
 var frontendStoredSourceSchema = import_zod111.z.object({
   key: import_zod111.z.string().min(1).max(2048),
+  git: import_zod111.z.object({ project: import_zod111.z.string().min(1).max(1024), blob: import_zod111.z.string().regex(/^[a-f0-9]{40}$/) }).optional(),
   location: import_zod111.z.string().min(1).max(240),
   size: import_zod111.z.number().int().nonnegative().max(FRONTEND_SOURCE_LIMITS.snapshotBytes),
   revision: import_zod111.z.string().regex(/^[a-f0-9]{64}$/)
@@ -22817,12 +22873,12 @@ var catalogManifests = /* @__PURE__ */ new Map();
 function catalogManifest(dir) {
   const path3 = pluginDefinitionPath(dir);
   const stat = (0, import_node_fs5.statSync)(path3);
-  const revision5 = `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
+  const revision6 = `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
   const cached = catalogManifests.get(path3);
-  if (cached?.revision === revision5) return cached.manifest;
+  if (cached?.revision === revision6) return cached.manifest;
   const manifest3 = loadPluginManifest(dir);
   if (catalogManifests.size >= MAX_CATALOG_MANIFESTS) catalogManifests.delete(catalogManifests.keys().next().value);
-  catalogManifests.set(path3, { revision: revision5, manifest: manifest3 });
+  catalogManifests.set(path3, { revision: revision6, manifest: manifest3 });
   return manifest3;
 }
 function discover(opts, metadataOnly) {
@@ -23980,7 +24036,7 @@ async function generatePluginPackage(cwd, selections, expectedPacker) {
   const packer = "tar@7.5.22/portable-v1";
   if (expectedPacker && expectedPacker !== packer)
     throw new Error(`Plugin package restore requires ${expectedPacker}; found ${packer}`);
-  const digest4 = (0, import_node_crypto4.createHash)("sha256").update(
+  const digest5 = (0, import_node_crypto4.createHash)("sha256").update(
     JSON.stringify({
       format: GENERATED_PLUGIN_FORMAT,
       packer,
@@ -24018,7 +24074,7 @@ async function generatePluginPackage(cwd, selections, expectedPacker) {
       JSON.stringify(
         {
           name: GENERATED_PLUGIN_PACKAGE,
-          version: `0.0.0-${digest4}`,
+          version: `0.0.0-${digest5}`,
           private: true,
           type: "module",
           exports: Object.fromEntries(
@@ -24050,7 +24106,7 @@ async function generatePluginPackage(cwd, selections, expectedPacker) {
     if ((0, import_node_fs10.lstatSync)(output).isSymbolicLink()) throw new Error("Generated plugin directory cannot be a symbolic link");
     const ignore = (0, import_node_path10.join)(output, ".gitignore");
     if (!(0, import_node_fs10.existsSync)(ignore)) (0, import_node_fs10.writeFileSync)(ignore, "*\n", { flag: "wx" });
-    const destination = (0, import_node_path10.join)(output, `plugin-${digest4}.tgz`);
+    const destination = (0, import_node_path10.join)(output, `plugin-${digest5}.tgz`);
     if ((0, import_node_fs10.existsSync)(destination)) {
       if ((0, import_node_fs10.lstatSync)(destination).isSymbolicLink() || !(0, import_node_fs10.readFileSync)(destination).equals(bytes))
         throw new Error("Generated plugin package changed; remove the corrupt generated file and restore again");
@@ -24065,7 +24121,7 @@ async function generatePluginPackage(cwd, selections, expectedPacker) {
     }
     return {
       name: GENERATED_PLUGIN_PACKAGE,
-      spec: `file:./${GENERATED_PLUGIN_DIRECTORY}/plugin-${digest4}.tgz`,
+      spec: `file:./${GENERATED_PLUGIN_DIRECTORY}/plugin-${digest5}.tgz`,
       subpaths,
       packer,
       sha256: `sha256:${(0, import_node_crypto4.createHash)("sha256").update(bytes).digest("hex")}`
@@ -24261,8 +24317,71 @@ function preparedPluginPin(directory2, pin) {
 }
 
 // packages/plugin/src/runtimes/environment.ts
+var import_node_crypto6 = require("node:crypto");
+var import_node_fs13 = require("node:fs");
+
+// packages/plugin/src/runtimes/executable.ts
 var import_node_crypto5 = require("node:crypto");
 var import_node_fs12 = require("node:fs");
+
+// packages/plugin/src/runtimes/constants.ts
+var PYTHON_DEFAULT_VERSION = "3.13";
+var PYTHON_LOCAL_VERSIONS = [PYTHON_DEFAULT_VERSION, "3.14", "3.12"];
+var RUNTIME_DIRECTORY = ".octonode-generated/plugin-runtimes";
+var RUNTIME_RECEIPT = `${RUNTIME_DIRECTORY}/python.json`;
+var PYTHON_PROJECT_FILES = ["pyproject.toml", "uv.lock", ".python-version", "uv.toml"];
+var RUNTIME_SETUP_TIMEOUT_MS = 18e4;
+var PYTHON_INSPECT = `import json,platform,sys,tomllib,pathlib
+p=pathlib.Path('pyproject.toml')
+d=tomllib.loads(p.read_text()) if p.exists() else {}
+ancestors=[tomllib.loads(content) for content in json.loads(sys.argv[1])]
+workspace=any('workspace' in project.get('tool',{}).get('uv',{}) for project in [d,*ancestors])
+print(json.dumps({'version':platform.python_version(),'implementation':platform.python_implementation(),'dependencies':d.get('project',{}).get('dependencies',[]),'workspace':workspace,'sources':d.get('tool',{}).get('uv',{}).get('sources',{})}))`;
+var PYTHON_VERIFY = `import importlib.metadata as m,json,pathlib,sys,tomllib
+required=json.loads(sys.argv[1])
+locked=tomllib.loads(pathlib.Path('uv.lock').read_text()).get('package',[])
+for p in required:
+ d=m.distribution(p['name'])
+ if d.version!=p['version']: raise ValueError('Installed version mismatch: '+p['name'])
+ if d.read_text('direct_url.json'): raise ValueError('Registry dependency replaced by a direct source: '+p['name'])
+ if not any(x['name']==p['name'] and x['version']==p['version'] and x.get('source',{}).get('registry')=='https://pypi.org/simple' for x in locked): raise ValueError('PyPI dependency is not locked: '+p['name'])
+print('verified')`;
+var RUNTIME_BINARY_LIMIT = 256 * 1024 * 1024;
+var RUNTIME_HASH_CHUNK = 128 * 1024;
+
+// packages/plugin/src/runtimes/executable.ts
+var nodeBinary;
+function revision5(path3, info = (0, import_node_fs12.statSync)(path3)) {
+  if (!info.isFile() || info.size > RUNTIME_BINARY_LIMIT) throw new Error("Invalid plugin interpreter");
+  return JSON.stringify([path3, info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs]);
+}
+function runtimeExecutableDigest(command) {
+  const path3 = (0, import_node_fs12.realpathSync)(command);
+  const before = revision5(path3);
+  if (command === process.execPath && nodeBinary?.revision === before) return nodeBinary.digest;
+  const file = (0, import_node_fs12.openSync)(path3, "r");
+  try {
+    const hash = (0, import_node_crypto5.createHash)("sha256");
+    const buffer = Buffer.allocUnsafe(RUNTIME_HASH_CHUNK);
+    let remaining = (0, import_node_fs12.fstatSync)(file).size;
+    if (remaining > RUNTIME_BINARY_LIMIT) throw new Error("Invalid plugin interpreter");
+    while (remaining > 0) {
+      const size = (0, import_node_fs12.readSync)(file, buffer, 0, Math.min(remaining, buffer.length), null);
+      if (!size) throw new Error("Incomplete plugin interpreter");
+      hash.update(buffer.subarray(0, size));
+      remaining -= size;
+    }
+    if (before !== revision5(path3, (0, import_node_fs12.fstatSync)(file)) || before !== revision5((0, import_node_fs12.realpathSync)(command)))
+      throw new Error("Plugin interpreter changed");
+    const digest5 = hash.digest("hex");
+    if (command === process.execPath) nodeBinary = { revision: before, digest: digest5 };
+    return digest5;
+  } finally {
+    (0, import_node_fs12.closeSync)(file);
+  }
+}
+
+// packages/plugin/src/runtimes/environment.ts
 var import_node_path12 = require("node:path");
 
 // packages/core/src/ipc/spawn.ts
@@ -24470,29 +24589,6 @@ var import_typescript = __toESM(require("typescript"));
 // packages/plugin/src/runtimes/environment.ts
 var import_semver4 = __toESM(require_semver2());
 
-// packages/plugin/src/runtimes/constants.ts
-var PYTHON_DEFAULT_VERSION = "3.13";
-var PYTHON_LOCAL_VERSIONS = [PYTHON_DEFAULT_VERSION, "3.14", "3.12"];
-var RUNTIME_DIRECTORY = ".octonode-generated/plugin-runtimes";
-var RUNTIME_RECEIPT = `${RUNTIME_DIRECTORY}/python.json`;
-var PYTHON_PROJECT_FILES = ["pyproject.toml", "uv.lock", ".python-version", "uv.toml"];
-var RUNTIME_SETUP_TIMEOUT_MS = 18e4;
-var PYTHON_INSPECT = `import json,platform,sys,tomllib,pathlib
-p=pathlib.Path('pyproject.toml')
-d=tomllib.loads(p.read_text()) if p.exists() else {}
-ancestors=[tomllib.loads(content) for content in json.loads(sys.argv[1])]
-workspace=any('workspace' in project.get('tool',{}).get('uv',{}) for project in [d,*ancestors])
-print(json.dumps({'version':platform.python_version(),'implementation':platform.python_implementation(),'dependencies':d.get('project',{}).get('dependencies',[]),'workspace':workspace,'sources':d.get('tool',{}).get('uv',{}).get('sources',{})}))`;
-var PYTHON_VERIFY = `import importlib.metadata as m,json,pathlib,sys,tomllib
-required=json.loads(sys.argv[1])
-locked=tomllib.loads(pathlib.Path('uv.lock').read_text()).get('package',[])
-for p in required:
- d=m.distribution(p['name'])
- if d.version!=p['version']: raise ValueError('Installed version mismatch: '+p['name'])
- if d.read_text('direct_url.json'): raise ValueError('Registry dependency replaced by a direct source: '+p['name'])
- if not any(x['name']==p['name'] and x['version']==p['version'] and x.get('source',{}).get('registry')=='https://pypi.org/simple' for x in locked): raise ValueError('PyPI dependency is not locked: '+p['name'])
-print('verified')`;
-
 // packages/plugin/src/runtimes/environment.schema.ts
 var import_zod134 = require("zod");
 var receiptSchema = import_zod134.z.object({
@@ -24501,6 +24597,7 @@ var receiptSchema = import_zod134.z.object({
   executable: import_zod134.z.string(),
   version: import_zod134.z.string(),
   revision: import_zod134.z.string(),
+  executableDigest: import_zod134.z.string().regex(/^[0-9a-f]{64}$/).optional(),
   packages: import_zod134.z.array(import_zod134.z.object({ name: import_zod134.z.string(), version: import_zod134.z.string() }))
 });
 var inspectedPython = import_zod134.z.object({
@@ -24512,20 +24609,20 @@ var inspectedPython = import_zod134.z.object({
 });
 
 // packages/plugin/src/runtimes/environment.ts
-var digest3 = (value) => (0, import_node_crypto5.createHash)("sha256").update(value).digest("hex");
+var digest4 = (value) => (0, import_node_crypto6.createHash)("sha256").update(value).digest("hex");
 function checkedFile(root, file) {
   const path3 = (0, import_node_path12.join)(root, file);
   for (let parent = path3; parent !== root; parent = (0, import_node_path12.dirname)(parent)) {
     if (!parent.startsWith(root.endsWith(import_node_path12.sep) ? root : root + import_node_path12.sep)) throw new Error("Runtime file escapes the project");
-    if ((0, import_node_fs12.lstatSync)(parent, { throwIfNoEntry: false })?.isSymbolicLink())
+    if ((0, import_node_fs13.lstatSync)(parent, { throwIfNoEntry: false })?.isSymbolicLink())
       throw new Error(`Runtime files cannot be symlinks: ${file}`);
   }
-  if (!(0, import_node_fs12.existsSync)(path3)) return;
-  if (!(0, import_node_fs12.statSync)(path3).isFile() || (0, import_node_fs12.statSync)(path3).size > 16777216) throw new Error(`Invalid runtime file: ${file}`);
-  return (0, import_node_fs12.readFileSync)(path3, "utf8");
+  if (!(0, import_node_fs13.existsSync)(path3)) return;
+  if (!(0, import_node_fs13.statSync)(path3).isFile() || (0, import_node_fs13.statSync)(path3).size > 16777216) throw new Error(`Invalid runtime file: ${file}`);
+  return (0, import_node_fs13.readFileSync)(path3, "utf8");
 }
 function nativeFingerprint(root) {
-  return digest3(JSON.stringify(PYTHON_PROJECT_FILES.map((file) => [file, checkedFile(root, file) ?? null])));
+  return digest4(JSON.stringify(PYTHON_PROJECT_FILES.map((file) => [file, checkedFile(root, file) ?? null])));
 }
 function ancestorPythonProjects(root) {
   const parent = (0, import_node_path12.dirname)(root);
@@ -24534,9 +24631,9 @@ function ancestorPythonProjects(root) {
   return [...content ? [content] : [], ...ancestorPythonProjects(parent)];
 }
 function executableRevision(path3) {
-  const real = (0, import_node_fs12.realpathSync)(path3);
-  const stat = (0, import_node_fs12.statSync)(real);
-  return digest3(JSON.stringify([real, stat.size, stat.mtimeMs]));
+  const real = (0, import_node_fs13.realpathSync)(path3);
+  const stat = (0, import_node_fs13.statSync)(real);
+  return digest4(JSON.stringify([real, stat.size, stat.mtimeMs]));
 }
 function pluginRuntimePackages(manifests) {
   return manifests.flatMap(
@@ -24546,7 +24643,7 @@ function pluginRuntimePackages(manifests) {
   );
 }
 function pythonRuntimeReceipt(cwd) {
-  const root = (0, import_node_fs12.realpathSync)(cwd);
+  const root = (0, import_node_fs13.realpathSync)(cwd);
   const content = checkedFile(root, RUNTIME_RECEIPT);
   if (!content) return;
   let value;
@@ -24558,9 +24655,13 @@ function pythonRuntimeReceipt(cwd) {
   const parsed = receiptSchema.safeParse(value);
   if (!parsed.success) return;
   const receipt = parsed.data;
-  if (!receipt.executable.startsWith((0, import_node_path12.join)(root, RUNTIME_DIRECTORY) + import_node_path12.sep)) return;
-  if (receipt.fingerprint !== nativeFingerprint(root) || !(0, import_node_fs12.existsSync)(receipt.executable)) return;
+  const directory2 = (0, import_node_path12.dirname)((0, import_node_path12.dirname)(receipt.executable));
+  if ((0, import_node_path12.dirname)(directory2) !== (0, import_node_path12.join)(root, RUNTIME_DIRECTORY) || (0, import_node_path12.basename)(directory2).startsWith(".") || receipt.executable !== (0, import_node_path12.join)(directory2, "bin", "python"))
+    return;
+  if (receipt.fingerprint !== nativeFingerprint(root) || !(0, import_node_fs13.existsSync)(receipt.executable)) return;
+  if ((0, import_node_fs13.realpathSync)((0, import_node_path12.dirname)(receipt.executable)) !== (0, import_node_path12.dirname)(receipt.executable)) return;
   if (receipt.revision !== executableRevision(receipt.executable)) return;
+  if (receipt.executableDigest && receipt.executableDigest !== runtimeExecutableDigest(receipt.executable)) return;
   return receipt;
 }
 async function runtimeCommand(cwd, command, args, options = {}, env) {
@@ -24585,11 +24686,11 @@ function assertLocalPythonTarget() {
     throw new Error("Python plugins are available for local macOS/Linux testing; this target is not qualified yet");
 }
 async function inspectRuntimePlan(cwd, manifests, options) {
-  const root = (0, import_node_fs12.realpathSync)(cwd);
+  const root = (0, import_node_fs13.realpathSync)(cwd);
   const requirements = manifests.flatMap((manifest3) => Object.values(manifest3.runtimeRequirements ?? {}));
   const packages = pluginRuntimePackages(manifests);
   const python = requirements.filter((requirement) => requirement.runtime === "cpython");
-  const fingerprint = digest3(
+  const fingerprint = digest4(
     JSON.stringify([
       root,
       python.length ? nativeFingerprint(root) : null,
@@ -24679,13 +24780,13 @@ async function inspectRuntimePlan(cwd, manifests, options) {
     executable,
     version,
     plan: {
-      fingerprint: digest3(
+      fingerprint: digest4(
         JSON.stringify([
           fingerprint,
           ancestors,
           executable,
           version,
-          executable && (0, import_node_fs12.existsSync)(executable) ? executableRevision(executable) : null
+          executable && (0, import_node_fs13.existsSync)(executable) ? [executableRevision(executable), runtimeExecutableDigest(executable)] : null
         ])
       ),
       ready: runtimes.every((r) => r.status === "ready"),
@@ -24703,7 +24804,7 @@ function runtimeTransactionFiles(cwd) {
   return ["pyproject.toml", "uv.lock", ".python-version", RUNTIME_RECEIPT].map((file) => (0, import_node_path12.resolve)(cwd, file));
 }
 async function preparePluginRuntimes(cwd, manifests, options) {
-  const root = (0, import_node_fs12.realpathSync)(cwd);
+  const root = (0, import_node_fs13.realpathSync)(cwd);
   const { plan, executable, version } = await inspectRuntimePlan(root, manifests, options);
   if (plan.fingerprint !== options.expectedFingerprint)
     throw new Error("Runtime requirements or project files changed. Review setup again");
@@ -24714,12 +24815,12 @@ async function preparePluginRuntimes(cwd, manifests, options) {
   if (plan.ready) return;
   if (!executable || !version) throw new Error("No compatible interpreter selected");
   const uv = options.uv ?? PROCESS_ENV.OCTONODE_UV ?? "uv";
-  const directory2 = (0, import_node_path12.join)(root, RUNTIME_DIRECTORY, (0, import_node_crypto5.randomUUID)());
+  const directory2 = (0, import_node_path12.join)(root, RUNTIME_DIRECTORY, (0, import_node_crypto6.randomUUID)());
   checkedFile(root, RUNTIME_RECEIPT);
-  (0, import_node_fs12.mkdirSync)((0, import_node_path12.dirname)(directory2), { recursive: true });
+  (0, import_node_fs13.mkdirSync)((0, import_node_path12.dirname)(directory2), { recursive: true });
   try {
-    if (!(0, import_node_fs12.existsSync)((0, import_node_path12.join)(root, "pyproject.toml")))
-      (0, import_node_fs12.writeFileSync)(
+    if (!(0, import_node_fs13.existsSync)((0, import_node_path12.join)(root, "pyproject.toml")))
+      (0, import_node_fs13.writeFileSync)(
         (0, import_node_path12.join)(root, "pyproject.toml"),
         `[project]
 name = "octonode-local-plugins"
@@ -24728,7 +24829,7 @@ requires-python = ">=${version.split(".").slice(0, 2).join(".")},<${Number(versi
 dependencies = []
 `
       );
-    if (!(0, import_node_fs12.existsSync)((0, import_node_path12.join)(root, ".python-version"))) (0, import_node_fs12.writeFileSync)((0, import_node_path12.join)(root, ".python-version"), version + "\n");
+    if (!(0, import_node_fs13.existsSync)((0, import_node_path12.join)(root, ".python-version"))) (0, import_node_fs13.writeFileSync)((0, import_node_path12.join)(root, ".python-version"), version + "\n");
     const packages = [
       ...new Map(
         plan.packages.filter((p) => p.ecosystem === "pypi").map((p) => [p.name, { name: p.name, version: p.version }])
@@ -24792,13 +24893,14 @@ dependencies = []
       executable: python,
       version,
       revision: executableRevision(python),
+      executableDigest: runtimeExecutableDigest(python),
       packages
     };
     const staging = (0, import_node_path12.join)(directory2, "receipt.json");
-    (0, import_node_fs12.writeFileSync)(staging, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
-    (0, import_node_fs12.renameSync)(staging, (0, import_node_path12.join)(root, RUNTIME_RECEIPT));
+    (0, import_node_fs13.writeFileSync)(staging, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+    (0, import_node_fs13.renameSync)(staging, (0, import_node_path12.join)(root, RUNTIME_RECEIPT));
   } catch (error) {
-    (0, import_node_fs12.rmSync)(directory2, { recursive: true, force: true });
+    (0, import_node_fs13.rmSync)(directory2, { recursive: true, force: true });
     throw error;
   }
 }
@@ -24809,7 +24911,7 @@ var import_semver5 = __toESM(require_semver2());
 // packages/plugin/src/lifecycle.ts
 function runtimeProject(cwd, manifest3) {
   const project = resolveDependencyProject(cwd);
-  if (manifest3.schemaVersion === "2" && (0, import_node_fs13.realpathSync)(cwd) !== project.target)
+  if (manifest3.schemaVersion === "2" && (0, import_node_fs14.realpathSync)(cwd) !== project.target)
     throw new Error(
       "Initialize pyproject.toml or package.json in the selected project before installing runtime plugins; ancestor project files will not be changed"
     );
@@ -24864,7 +24966,7 @@ async function reconcilePluginLock(cwd, requested, options = {}) {
   const libraries = loaded.filter((item) => item.manifest.library);
   const generated = libraries.length ? await generatePluginPackage(project.target, libraries) : void 0;
   const packageFile = (0, import_node_path13.join)(project.target, "package.json");
-  const packageJson = (0, import_node_fs13.existsSync)(packageFile) ? JSON.parse((0, import_node_fs13.readFileSync)(packageFile, "utf8")) : {};
+  const packageJson = (0, import_node_fs14.existsSync)(packageFile) ? JSON.parse((0, import_node_fs14.readFileSync)(packageFile, "utf8")) : {};
   const declared = { ...packageJson.devDependencies, ...packageJson.optionalDependencies, ...packageJson.dependencies };
   if (generated && declared[generated.name] && declared[generated.name].replace(/^file:\.\//, "file:") !== before.generated?.spec.replace(/^file:\.\//, "file:") && !options.migrate)
     throw new Error(
@@ -24940,7 +25042,7 @@ async function reconcilePluginLock(cwd, requested, options = {}) {
             expectedFingerprint: options.runtimeFingerprint
           });
         await options.commit?.();
-        const installedManifest = (0, import_node_fs13.existsSync)(packageFile) ? JSON.parse((0, import_node_fs13.readFileSync)(packageFile, "utf8")) : {};
+        const installedManifest = (0, import_node_fs14.existsSync)(packageFile) ? JSON.parse((0, import_node_fs14.readFileSync)(packageFile, "utf8")) : {};
         const installedDependencies = {
           ...installedManifest.devDependencies,
           ...installedManifest.optionalDependencies,
@@ -25000,15 +25102,15 @@ async function removePluginPin(alias, options = {}) {
 
 // packages/plugin/src/restore.ts
 var import_node_util6 = require("node:util");
-var import_node_fs25 = require("node:fs");
+var import_node_fs26 = require("node:fs");
 var import_node_path25 = require("node:path");
 
 // packages/plugin/src/remote/constants.ts
 var REGISTRY_RES_TIMEOUT_MS = 6e4;
 
 // packages/plugin/src/remote/registry.ts
-var import_node_crypto7 = require("node:crypto");
-var import_node_fs24 = require("node:fs");
+var import_node_crypto8 = require("node:crypto");
+var import_node_fs25 = require("node:fs");
 var import_node_os8 = require("node:os");
 var import_node_path24 = require("node:path");
 var import_node_util5 = require("node:util");
@@ -25020,14 +25122,14 @@ var PLUGIN_ARCHIVE_MAX_FILES = 1e4;
 
 // packages/plugin/src/archive.ts
 var import_node_zlib2 = require("node:zlib");
-var import_node_fs14 = require("node:fs");
+var import_node_fs15 = require("node:fs");
 var import_node_path14 = require("node:path");
 var import_tar3 = require("tar");
 function extractPluginArchive(bytes, stage) {
   if (bytes.length > PLUGIN_ARCHIVE_MAX_BYTES) throw new Error("Plugin archive exceeds download limit");
   const decoded = (0, import_node_zlib2.gunzipSync)(bytes, { maxOutputLength: PLUGIN_ARCHIVE_MAX_BYTES });
   const archive = (0, import_node_path14.join)(stage, "bundle.tar");
-  (0, import_node_fs14.writeFileSync)(archive, decoded);
+  (0, import_node_fs15.writeFileSync)(archive, decoded);
   const seen = /* @__PURE__ */ new Set();
   let total = 0;
   (0, import_tar3.list)({
@@ -25048,7 +25150,7 @@ function extractPluginArchive(bytes, stage) {
     }
   });
   const output = (0, import_node_path14.join)(stage, "plugin");
-  (0, import_node_fs14.mkdirSync)(output);
+  (0, import_node_fs15.mkdirSync)(output);
   (0, import_tar3.extract)({
     file: archive,
     cwd: output,
@@ -25064,7 +25166,7 @@ function extractPluginArchive(bytes, stage) {
 
 // packages/plugin/src/install.ts
 var import_node_child_process4 = require("node:child_process");
-var import_node_fs23 = require("node:fs");
+var import_node_fs24 = require("node:fs");
 var import_node_path23 = require("node:path");
 var import_node_util4 = require("node:util");
 
@@ -25338,40 +25440,40 @@ function emitNpmJsFiles(plan) {
 }
 
 // packages/plugin/src/prepared/library.ts
-var import_node_fs21 = require("node:fs");
+var import_node_fs22 = require("node:fs");
 var import_node_os6 = require("node:os");
 var import_node_path21 = require("node:path");
 var import_node_util3 = require("node:util");
 
 // packages/plugin/src/authoring/app.ts
-var import_node_fs15 = require("node:fs");
+var import_node_fs16 = require("node:fs");
 var import_node_path15 = require("node:path");
 function buildApp(manifest3, output, root) {
-  const stage = (0, import_node_fs15.mkdtempSync)((0, import_node_path15.join)(output, ".app-"));
+  const stage = (0, import_node_fs16.mkdtempSync)((0, import_node_path15.join)(output, ".app-"));
   const artifact = (0, import_node_path15.join)(stage, "artifact");
   const destination = (0, import_node_path15.join)(output, manifest3.id);
   const backup = (0, import_node_path15.join)(stage, "previous");
   try {
-    (0, import_node_fs15.mkdirSync)(artifact);
+    (0, import_node_fs16.mkdirSync)(artifact);
     if (manifest3.app?.hosting === "extension-only") {
-      (0, import_node_fs15.mkdirSync)((0, import_node_path15.join)(artifact, "extensions"));
+      (0, import_node_fs16.mkdirSync)((0, import_node_path15.join)(artifact, "extensions"));
       for (const extension of manifest3.app.extensions) {
         safePath(extension.path);
         let source2 = root;
         for (const part of extension.path.split("/")) {
           source2 = (0, import_node_path15.join)(source2, part);
-          if ((0, import_node_fs15.lstatSync)(source2).isSymbolicLink()) throw new Error("App assets cannot be symbolic links");
+          if ((0, import_node_fs16.lstatSync)(source2).isSymbolicLink()) throw new Error("App assets cannot be symbolic links");
         }
-        if (!(0, import_node_fs15.lstatSync)(source2).isFile() || (0, import_node_fs15.lstatSync)(source2).size > 2 * 1024 * 1024 || `sha256:${fileHash(source2)}` !== extension.sha256)
+        if (!(0, import_node_fs16.lstatSync)(source2).isFile() || (0, import_node_fs16.lstatSync)(source2).size > 2 * 1024 * 1024 || `sha256:${fileHash(source2)}` !== extension.sha256)
           throw new Error(`Invalid app bundle: ${extension.path}`);
-        (0, import_node_fs15.cpSync)(source2, (0, import_node_path15.join)(artifact, extension.path));
+        (0, import_node_fs16.cpSync)(source2, (0, import_node_path15.join)(artifact, extension.path));
       }
     }
-    (0, import_node_fs15.writeFileSync)(
+    (0, import_node_fs16.writeFileSync)(
       (0, import_node_path15.join)(artifact, "octonode.json"),
       JSON.stringify({ apiVersion: SETTINGS_API_VERSION, plugin: manifest3 }, null, 2) + "\n"
     );
-    (0, import_node_fs15.writeFileSync)(
+    (0, import_node_fs16.writeFileSync)(
       (0, import_node_path15.join)(artifact, BUILD_RECORD),
       JSON.stringify(
         {
@@ -25383,24 +25485,24 @@ function buildApp(manifest3, output, root) {
       ) + "\n"
     );
     verifyBuild(artifact);
-    if ((0, import_node_fs15.existsSync)(destination)) {
+    if ((0, import_node_fs16.existsSync)(destination)) {
       verifyBuild(destination);
-      (0, import_node_fs15.renameSync)(destination, backup);
+      (0, import_node_fs16.renameSync)(destination, backup);
     }
     try {
-      (0, import_node_fs15.renameSync)(artifact, destination);
+      (0, import_node_fs16.renameSync)(artifact, destination);
     } catch (error) {
-      if ((0, import_node_fs15.existsSync)(backup)) (0, import_node_fs15.renameSync)(backup, destination);
+      if ((0, import_node_fs16.existsSync)(backup)) (0, import_node_fs16.renameSync)(backup, destination);
       throw error;
     }
     return { manifest: manifest3, directory: destination };
   } finally {
-    (0, import_node_fs15.rmSync)(stage, { recursive: true, force: true });
+    (0, import_node_fs16.rmSync)(stage, { recursive: true, force: true });
   }
 }
 
 // packages/plugin/src/authoring/build.ts
-var import_node_fs20 = require("node:fs");
+var import_node_fs21 = require("node:fs");
 var import_node_path20 = require("node:path");
 var import_node_module2 = require("node:module");
 var import_esbuild3 = require("esbuild");
@@ -25409,7 +25511,7 @@ var import_yaml7 = require("yaml");
 
 // packages/plugin-runtime/src/definitions/compiler/index.ts
 var ts13 = __toESM(require("typescript"));
-var import_node_fs17 = require("node:fs");
+var import_node_fs18 = require("node:fs");
 var import_node_path17 = require("node:path");
 
 // packages/plugin-runtime/src/definitions/compiler/constants.ts
@@ -25504,29 +25606,29 @@ function schemaFor(checker2, type, seen = /* @__PURE__ */ new Set(), optional = 
 
 // packages/plugin-runtime/src/definitions/compiler/catalog.ts
 var ts12 = __toESM(require("typescript"));
-var import_node_fs16 = require("node:fs");
+var import_node_fs17 = require("node:fs");
 var import_node_path16 = require("node:path");
-var import_node_crypto6 = require("node:crypto");
+var import_node_crypto7 = require("node:crypto");
 function generateNodeCatalog(root, files, check = false) {
-  root = (0, import_node_fs16.realpathSync)(root);
+  root = (0, import_node_fs17.realpathSync)(root);
   const inventory = (0, import_node_path16.resolve)(root, NODES_FILENAME);
   let npmInventory;
-  if ((0, import_node_fs16.existsSync)(inventory)) {
-    if ((0, import_node_fs16.realpathSync)(inventory) !== inventory) throw new Error(`${NODES_FILENAME} must not be a symlink`);
-    const current = (0, import_node_fs16.readFileSync)(inventory, "utf8");
+  if ((0, import_node_fs17.existsSync)(inventory)) {
+    if ((0, import_node_fs17.realpathSync)(inventory) !== inventory) throw new Error(`${NODES_FILENAME} must not be a symlink`);
+    const current = (0, import_node_fs17.readFileSync)(inventory, "utf8");
     const prefix = ["// Generated npm inventory: ", "// Generated workflow inventory: "].find(
       (prefix2) => current.startsWith(prefix2)
     );
     if (prefix) {
       const newline = current.indexOf("\n");
       const body = current.slice(newline + 1);
-      if (current.slice(prefix.length, newline) !== (0, import_node_crypto6.createHash)("sha256").update(body).digest("hex"))
+      if (current.slice(prefix.length, newline) !== (0, import_node_crypto7.createHash)("sha256").update(body).digest("hex"))
         throw new Error(`${NODES_FILENAME} was edited; regenerate from the original package or workflow`);
       if (prefix === "// Generated workflow inventory: ") return current;
       npmInventory = body;
     }
   }
-  const configPath = (0, import_node_fs16.existsSync)((0, import_node_path16.resolve)(root, "tsconfig.json")) ? (0, import_node_path16.resolve)(root, "tsconfig.json") : void 0;
+  const configPath = (0, import_node_fs17.existsSync)((0, import_node_path16.resolve)(root, "tsconfig.json")) ? (0, import_node_path16.resolve)(root, "tsconfig.json") : void 0;
   const config = configPath ? ts12.readConfigFile(configPath, ts12.sys.readFile) : { config: {} };
   if (config.error) throw new Error(ts12.flattenDiagnosticMessageText(config.error.messageText, "\n"));
   const parsed = ts12.parseJsonConfigFileContent(config.config, ts12.sys, root);
@@ -25560,7 +25662,7 @@ function generateNodeCatalog(root, files, check = false) {
   }
   const counts = /* @__PURE__ */ new Map();
   for (const entry of entries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
-  const key = (entry) => counts.get(entry.name) === 1 ? entry.name : `${entry.name}_${(0, import_node_crypto6.createHash)("sha256").update(entry.path).digest("hex").slice(0, 8)}`;
+  const key = (entry) => counts.get(entry.name) === 1 ? entry.name : `${entry.name}_${(0, import_node_crypto7.createHash)("sha256").update(entry.path).digest("hex").slice(0, 8)}`;
   let text = "// Generated by Octonode. Do not edit.\n" + entries.map(
     (entry, index) => `import { ${entry.name} as node${index} } from ${JSON.stringify(
       "./" + entry.path.replace(/\.ts$/, ".js").replace(/\.mts$/, ".mjs").replace(/\.cts$/, ".cjs")
@@ -25598,15 +25700,15 @@ function generateNodeCatalog(root, files, check = false) {
           (declaration2) => ts12.isIdentifier(declaration2.name) && ["clients", "sdkExports"].includes(declaration2.name.text)
         )
       ).map((statement) => statement.getText(source2)).join("\n") + "\n";
-    text = `// Generated npm inventory: ${(0, import_node_crypto6.createHash)("sha256").update(text).digest("hex")}
+    text = `// Generated npm inventory: ${(0, import_node_crypto7.createHash)("sha256").update(text).digest("hex")}
 ${text}`;
   }
   const output = (0, import_node_path16.resolve)(root, NODES_FILENAME);
-  if ((0, import_node_fs16.existsSync)(output) && (0, import_node_fs16.realpathSync)(output) !== output) throw new Error(`${NODES_FILENAME} must not be a symlink`);
+  if ((0, import_node_fs17.existsSync)(output) && (0, import_node_fs17.realpathSync)(output) !== output) throw new Error(`${NODES_FILENAME} must not be a symlink`);
   if (check) {
-    if (!(0, import_node_fs16.existsSync)(output) || (0, import_node_fs16.readFileSync)(output, "utf8") !== text)
+    if (!(0, import_node_fs17.existsSync)(output) || (0, import_node_fs17.readFileSync)(output, "utf8") !== text)
       throw new Error(`${NODES_FILENAME} is stale; regenerate the node inventory`);
-  } else if (!(0, import_node_fs16.existsSync)(output) || (0, import_node_fs16.readFileSync)(output, "utf8") !== text) (0, import_node_fs16.writeFileSync)(output, text);
+  } else if (!(0, import_node_fs17.existsSync)(output) || (0, import_node_fs17.readFileSync)(output, "utf8") !== text) (0, import_node_fs17.writeFileSync)(output, text);
   return text;
 }
 
@@ -25636,10 +25738,10 @@ var manifestSchema3 = PluginManifest.innerType().strict();
 
 // packages/plugin-runtime/src/definitions/compiler/index.ts
 function compileDefinition(root, extraFiles = [], kind = "project") {
-  root = (0, import_node_fs17.realpathSync)(root);
+  root = (0, import_node_fs18.realpathSync)(root);
   const filename = kind === "project" ? DEFINITION_FILENAME : PLUGIN_FILENAME;
   const entry = (0, import_node_path17.resolve)(root, filename);
-  const configPath = (0, import_node_fs17.existsSync)((0, import_node_path17.resolve)(root, "tsconfig.json")) ? (0, import_node_path17.resolve)(root, "tsconfig.json") : void 0;
+  const configPath = (0, import_node_fs18.existsSync)((0, import_node_path17.resolve)(root, "tsconfig.json")) ? (0, import_node_path17.resolve)(root, "tsconfig.json") : void 0;
   const config = configPath ? ts13.readConfigFile(configPath, ts13.sys.readFile) : { config: {} };
   if (config.error) throw new Error(ts13.flattenDiagnosticMessageText(config.error.messageText, "\n"));
   const parsed = ts13.parseJsonConfigFileContent(config.config, ts13.sys, configPath ? (0, import_node_path17.dirname)(configPath) : root);
@@ -25661,10 +25763,10 @@ function compileDefinition(root, extraFiles = [], kind = "project") {
     .../* @__PURE__ */ new Set([
       ...parsed.fileNames,
       ...extraFiles.map((file) => (0, import_node_path17.resolve)(root, file)),
-      ...(0, import_node_fs17.existsSync)(entry) ? [entry] : []
+      ...(0, import_node_fs18.existsSync)(entry) ? [entry] : []
     ])
   ].filter((file) => !(0, import_node_path17.relative)(root, file).split(/[\\/]/).includes("octonode_plugins"));
-  if (!(0, import_node_fs17.existsSync)(entry)) {
+  if (!(0, import_node_fs18.existsSync)(entry)) {
     for (const file of roots) {
       const text = ts13.sys.readFile(file);
       if (!DEFINITION_FILES2.includes((0, import_node_path17.relative)(root, file)) && text && ts13.preProcessFile(text, true, true).importedFiles.some((item) => DEFINITION_MODULES.includes(item.fileName)))
@@ -25681,7 +25783,7 @@ function compileDefinition(root, extraFiles = [], kind = "project") {
     if (!DEFINITION_FILES2.includes((0, import_node_path17.relative)(root, file.fileName)) && ts13.preProcessFile(file.text, true, true).importedFiles.some((item) => DEFINITION_MODULES.includes(item.fileName)))
       throw new Error(`${(0, import_node_path17.relative)(root, file.fileName)}: SDK definitions are only allowed in reserved Octonode files`);
   }
-  if ((0, import_node_fs17.realpathSync)(entry) !== entry) throw new Error(`${DEFINITION_FILENAME} must not be a symlink`);
+  if ((0, import_node_fs18.realpathSync)(entry) !== entry) throw new Error(`${DEFINITION_FILENAME} must not be a symlink`);
   const source2 = program.getSourceFile(entry);
   const checker2 = program.getTypeChecker();
   const sdk = /* @__PURE__ */ new Map();
@@ -25738,7 +25840,7 @@ function compileDefinition(root, extraFiles = [], kind = "project") {
     const catalogPath = catalogImport && ts13.resolveModuleName(catalogImport.module, entry, options, ts13.sys).resolvedModule?.resolvedFileName;
     if (!catalogPath || (0, import_node_path17.resolve)(catalogPath) !== (0, import_node_path17.resolve)(root, NODES_FILENAME) || catalogImport?.name !== "nodes")
       throw new Error(`Import nodes directly from ./${NODES_FILENAME}`);
-    if ((0, import_node_fs17.realpathSync)(catalogPath) !== (0, import_node_path17.resolve)(catalogPath)) throw new Error(`${NODES_FILENAME} must not be a symlink`);
+    if ((0, import_node_fs18.realpathSync)(catalogPath) !== (0, import_node_path17.resolve)(catalogPath)) throw new Error(`${NODES_FILENAME} must not be a symlink`);
     const property = checker2.getTypeAtLocation(handle.expression).getProperty(handleName.text)?.valueDeclaration;
     if (!property || !ts13.isPropertyAssignment(property))
       throw new Error(`Unknown generated node: ${handleName.text}; regenerate ${NODES_FILENAME}`);
@@ -25834,7 +25936,7 @@ function compileDefinition(root, extraFiles = [], kind = "project") {
     const symbol = local && (local.flags & ts13.SymbolFlags.Alias ? checker2.getAliasedSymbol(local) : local);
     const declaration = symbol?.valueDeclaration;
     if (!symbol || !declaration) throw new Error(`Cannot resolve function ${reference.text}`);
-    const file = (0, import_node_fs17.realpathSync)(declaration.getSourceFile().fileName);
+    const file = (0, import_node_fs18.realpathSync)(declaration.getSourceFile().fileName);
     const path3 = (0, import_node_path17.relative)(root, file).replaceAll("\\", "/");
     if (path3.startsWith("../") || (0, import_node_path17.isAbsolute)(path3) || path3.split("/").includes("node_modules") || declaration.getSourceFile().isDeclarationFile || path3 === DEFINITION_FILENAME || !/\.[cm]?ts$/.test(path3))
       throw new Error(`Node implementation must be a TypeScript file inside the project: ${path3}`);
@@ -25985,7 +26087,7 @@ function compileDefinition(root, extraFiles = [], kind = "project") {
     if (!/^[a-zA-Z0-9_./-]+\.[cm]?ts$/.test(path3) || path3.startsWith("/") || path3.split("/").some((part) => !part || part === ".." || part === "node_modules"))
       throw new Error("Library entry must be a TypeScript file inside the plugin");
     const absolute = (0, import_node_path17.resolve)(root, path3);
-    if ((0, import_node_fs17.realpathSync)(absolute) !== absolute) throw new Error("Library entry cannot be a symbolic link");
+    if ((0, import_node_fs18.realpathSync)(absolute) !== absolute) throw new Error("Library entry cannot be a symbolic link");
     const libraryProgram = ts13.createProgram([absolute], options);
     const libraryChecker = libraryProgram.getTypeChecker();
     const module2 = libraryProgram.getSourceFile(absolute);
@@ -26037,15 +26139,15 @@ function compileDefinition(root, extraFiles = [], kind = "project") {
 
 // packages/plugin/src/authoring/release.ts
 var import_yaml6 = require("yaml");
-var import_node_fs18 = require("node:fs");
+var import_node_fs19 = require("node:fs");
 var import_node_path18 = require("node:path");
 function readPluginRelease(root) {
   const path3 = (0, import_node_path18.join)(root, PLUGIN_MANIFEST_FILENAME);
-  if (!(0, import_node_fs18.existsSync)(path3)) return void 0;
-  const stat = (0, import_node_fs18.lstatSync)(path3);
+  if (!(0, import_node_fs19.existsSync)(path3)) return void 0;
+  const stat = (0, import_node_fs19.lstatSync)(path3);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > PLUGIN_CONFIG_MAX_BYTES)
     throw new Error("Invalid plugin release file");
-  const document = (0, import_yaml6.parseDocument)((0, import_node_fs18.readFileSync)(path3, "utf8"), { uniqueKeys: true, version: "1.2" });
+  const document = (0, import_yaml6.parseDocument)((0, import_node_fs19.readFileSync)(path3, "utf8"), { uniqueKeys: true, version: "1.2" });
   (0, import_yaml6.visit)(document, {
     Alias() {
       throw new Error("Plugin release files cannot contain YAML aliases");
@@ -26058,7 +26160,7 @@ function readPluginRelease(root) {
 }
 
 // packages/plugin/src/authoring/library.ts
-var import_node_fs19 = require("node:fs");
+var import_node_fs20 = require("node:fs");
 var import_node_path19 = require("node:path");
 var import_node_module = require("node:module");
 var import_esbuild2 = require("esbuild");
@@ -26097,14 +26199,14 @@ async function buildPluginLibrary(root, entry, output) {
   const emitted = program.emit(void 0, (path3, content) => {
     const local = (0, import_node_path19.relative)(output, path3).replaceAll("\\", "/");
     safePath(local);
-    (0, import_node_fs19.mkdirSync)((0, import_node_path19.dirname)(path3), { recursive: true });
-    (0, import_node_fs19.writeFileSync)(path3, content);
+    (0, import_node_fs20.mkdirSync)((0, import_node_path19.dirname)(path3), { recursive: true });
+    (0, import_node_fs20.writeFileSync)(path3, content);
   });
   if (emitted.emitSkipped) throw new Error("Cannot emit plugin library declarations");
   const typeEntry = entry.replace(/^\.\//, "").replace(/\.mts$/, ".mjs").replace(/\.cts$/, ".cjs").replace(/\.ts$/, ".js");
-  (0, import_node_fs19.writeFileSync)((0, import_node_path19.join)(output, "index.d.ts"), `export * from ${JSON.stringify(`./types/${typeEntry}`)};
+  (0, import_node_fs20.writeFileSync)((0, import_node_path19.join)(output, "index.d.ts"), `export * from ${JSON.stringify(`./types/${typeEntry}`)};
 `);
-  (0, import_node_fs19.writeFileSync)((0, import_node_path19.join)(output, "package.json"), '{"type":"module"}\n');
+  (0, import_node_fs20.writeFileSync)((0, import_node_path19.join)(output, "package.json"), '{"type":"module"}\n');
   const check = import_typescript10.default.createProgram([(0, import_node_path19.join)(output, "index.d.ts")], {
     strict: true,
     noEmit: true,
@@ -26121,10 +26223,10 @@ async function buildPluginLibrary(root, entry, output) {
   for (const file of pluginFiles(output).filter((file2) => /\.d\.[cm]?ts$/.test(file2))) {
     const path3 = (0, import_node_path19.join)(output, file);
     if (!reachable.has((0, import_node_path19.resolve)(path3))) {
-      (0, import_node_fs19.rmSync)(path3);
+      (0, import_node_fs20.rmSync)(path3);
       continue;
     }
-    const info = import_typescript10.default.preProcessFile((0, import_node_fs19.readFileSync)(path3, "utf8"), true, true);
+    const info = import_typescript10.default.preProcessFile((0, import_node_fs20.readFileSync)(path3, "utf8"), true, true);
     if (info.typeReferenceDirectives.length || info.importedFiles.some((item) => !item.fileName.startsWith(".")))
       throw new Error(`Library public types must be self-contained: ${file}`);
   }
@@ -26160,32 +26262,32 @@ async function buildPluginLibrary(root, entry, output) {
   for (const input of Object.keys(result.metafile.inputs)) {
     let directory2 = (0, import_node_path19.dirname)((0, import_node_path19.resolve)(root, input));
     if (!directory2.includes("node_modules")) continue;
-    while (!(0, import_node_fs19.existsSync)((0, import_node_path19.join)(directory2, "package.json")) && (0, import_node_path19.dirname)(directory2) !== directory2)
+    while (!(0, import_node_fs20.existsSync)((0, import_node_path19.join)(directory2, "package.json")) && (0, import_node_path19.dirname)(directory2) !== directory2)
       directory2 = (0, import_node_path19.dirname)(directory2);
-    if ((0, import_node_fs19.existsSync)((0, import_node_path19.join)(directory2, "package.json"))) packages.add(directory2);
+    if ((0, import_node_fs20.existsSync)((0, import_node_path19.join)(directory2, "package.json"))) packages.add(directory2);
   }
   for (const directory2 of packages) {
-    const metadata2 = JSON.parse((0, import_node_fs19.readFileSync)((0, import_node_path19.join)(directory2, "package.json"), "utf8"));
+    const metadata2 = JSON.parse((0, import_node_fs20.readFileSync)((0, import_node_path19.join)(directory2, "package.json"), "utf8"));
     const name = String(metadata2.name ?? "plugin").replaceAll("/", "__");
     safePath(name);
     const destination = (0, import_node_path19.join)(output, "licenses", name);
-    (0, import_node_fs19.mkdirSync)(destination, { recursive: true });
-    (0, import_node_fs19.writeFileSync)(
+    (0, import_node_fs20.mkdirSync)(destination, { recursive: true });
+    (0, import_node_fs20.writeFileSync)(
       (0, import_node_path19.join)(destination, "package.json"),
       JSON.stringify({ name: metadata2.name, version: metadata2.version, license: metadata2.license }, null, 2) + "\n"
     );
-    for (const file of (0, import_node_fs19.readdirSync)(directory2).filter(
+    for (const file of (0, import_node_fs20.readdirSync)(directory2).filter(
       (file2) => /^(?:licen[sc]e|notice|copying)(?:\..*)?$/i.test(file2)
     )) {
       const path3 = (0, import_node_path19.join)(directory2, file);
-      if ((0, import_node_fs19.lstatSync)(path3).isFile()) (0, import_node_fs19.writeFileSync)((0, import_node_path19.join)(destination, file), (0, import_node_fs19.readFileSync)(path3));
+      if ((0, import_node_fs20.lstatSync)(path3).isFile()) (0, import_node_fs20.writeFileSync)((0, import_node_path19.join)(destination, file), (0, import_node_fs20.readFileSync)(path3));
     }
   }
 }
 
 // packages/plugin/src/authoring/build.ts
 function prepareAuthoringConfig(stage, sourceRoot) {
-  const config = sourceRoot && (0, import_node_fs20.existsSync)((0, import_node_path20.join)(sourceRoot, "tsconfig.json")) ? (0, import_node_path20.join)(sourceRoot, "tsconfig.json") : void 0;
+  const config = sourceRoot && (0, import_node_fs21.existsSync)((0, import_node_path20.join)(sourceRoot, "tsconfig.json")) ? (0, import_node_path20.join)(sourceRoot, "tsconfig.json") : void 0;
   const parsed = config ? import_typescript11.default.getParsedCommandLineOfConfigFile(
     config,
     {},
@@ -26205,7 +26307,7 @@ function prepareAuthoringConfig(stage, sourceRoot) {
       )
     ])
   );
-  (0, import_node_fs20.writeFileSync)(
+  (0, import_node_fs21.writeFileSync)(
     (0, import_node_path20.join)(stage, "tsconfig.json"),
     JSON.stringify({
       ...config ? { extends: config } : {},
@@ -26228,19 +26330,19 @@ function directory(root, path3) {
   let current = root;
   for (const part of path3.split("/")) {
     current = (0, import_node_path20.join)(current, part);
-    if (!(0, import_node_fs20.existsSync)(current)) (0, import_node_fs20.mkdirSync)(current);
-    const stat = (0, import_node_fs20.lstatSync)(current);
+    if (!(0, import_node_fs21.existsSync)(current)) (0, import_node_fs21.mkdirSync)(current);
+    const stat = (0, import_node_fs21.lstatSync)(current);
     if (stat.isSymbolicLink() || !stat.isDirectory())
       throw new Error(`Build directory must be a real directory: ${current}`);
   }
   return current;
 }
 function assertBundledInputs(root, inputs) {
-  const packageRoot = (0, import_node_fs20.realpathSync)(root);
-  const sdkRoot = (0, import_node_fs20.realpathSync)((0, import_node_path20.dirname)(require.resolve("@octonodes/sdk/package.json")));
+  const packageRoot = (0, import_node_fs21.realpathSync)(root);
+  const sdkRoot = (0, import_node_fs21.realpathSync)((0, import_node_path20.dirname)(require.resolve("@octonodes/sdk/package.json")));
   for (const input of inputs) {
     const path3 = (0, import_node_path20.resolve)(root, input);
-    const physical = (0, import_node_fs20.existsSync)(path3) ? (0, import_node_fs20.realpathSync)(path3) : (0, import_node_path20.join)((0, import_node_fs20.realpathSync)((0, import_node_path20.dirname)(path3)), (0, import_node_path20.basename)(path3));
+    const physical = (0, import_node_fs21.existsSync)(path3) ? (0, import_node_fs21.realpathSync)(path3) : (0, import_node_path20.join)((0, import_node_fs21.realpathSync)((0, import_node_path20.dirname)(path3)), (0, import_node_path20.basename)(path3));
     const within = (directory2) => {
       const local = (0, import_node_path20.relative)(directory2, physical);
       return !(0, import_node_path20.isAbsolute)(local) && !local.startsWith("..");
@@ -26338,15 +26440,15 @@ async function buildPlugins(entry, root = process.cwd()) {
     export { startPlugin };
     export const plugin = definePlugin(${JSON.stringify(manifestDefinition)}, {${workflow ? workflowNodes.map((node, index) => `${JSON.stringify(manifestDefinition.nodes[index].id)}: (inputs, context) => invokeWorkflow(${JSON.stringify(node.workflow.key)}, inputs, context)`).join(",") : handlers}});`;
   const output = directory(root, "dist/plugins");
-  const staging = (0, import_node_fs20.mkdtempSync)((0, import_node_path20.join)(output, ".build-"));
+  const staging = (0, import_node_fs21.mkdtempSync)((0, import_node_path20.join)(output, ".build-"));
   const prepared = [];
   try {
-    (0, import_node_fs20.writeFileSync)((0, import_node_path20.join)(staging, "package.json"), '{"type":"commonjs"}\n');
+    (0, import_node_fs21.writeFileSync)((0, import_node_path20.join)(staging, "package.json"), '{"type":"commonjs"}\n');
     for (const [index, source2] of entries.entries()) {
       const sourcePath = (0, import_node_path20.relative)(root, source2).replaceAll("\\", "/");
       safePath(sourcePath);
       const staged = (0, import_node_path20.join)(staging, String(index));
-      (0, import_node_fs20.mkdirSync)((0, import_node_path20.join)(staged, "dist"), { recursive: true });
+      (0, import_node_fs21.mkdirSync)((0, import_node_path20.join)(staged, "dist"), { recursive: true });
       const runner2 = (0, import_node_path20.join)(staged, "dist/index.js");
       if (workflow) {
         for (const [path3, hash] of Object.entries(workflow.files)) {
@@ -26354,18 +26456,18 @@ async function buildPlugins(entry, root = process.cwd()) {
           let source3 = root;
           for (const part of path3.split("/")) {
             source3 = (0, import_node_path20.join)(source3, part);
-            if ((0, import_node_fs20.lstatSync)(source3).isSymbolicLink()) throw new Error(`Workflow runtime cannot be a symlink: ${path3}`);
+            if ((0, import_node_fs21.lstatSync)(source3).isSymbolicLink()) throw new Error(`Workflow runtime cannot be a symlink: ${path3}`);
           }
           if (fileHash(source3) !== hash) throw new Error(`Workflow runtime changed: ${path3}; export again`);
           const destination2 = (0, import_node_path20.join)(staged, "workflow-runtime", path3);
-          (0, import_node_fs20.mkdirSync)((0, import_node_path20.dirname)(destination2), { recursive: true });
-          (0, import_node_fs20.cpSync)(source3, destination2);
+          (0, import_node_fs21.mkdirSync)((0, import_node_path20.dirname)(destination2), { recursive: true });
+          (0, import_node_fs21.cpSync)(source3, destination2);
         }
       }
       if (npmFiles) {
         for (const [path3, content] of Object.entries(npmFiles)) {
-          (0, import_node_fs20.mkdirSync)((0, import_node_path20.dirname)((0, import_node_path20.join)(staged, path3)), { recursive: true });
-          (0, import_node_fs20.writeFileSync)((0, import_node_path20.join)(staged, path3), content);
+          (0, import_node_fs21.mkdirSync)((0, import_node_path20.dirname)((0, import_node_path20.join)(staged, path3)), { recursive: true });
+          (0, import_node_fs21.writeFileSync)((0, import_node_path20.join)(staged, path3), content);
         }
       }
       const result = await (0, import_esbuild3.build)({
@@ -26434,19 +26536,19 @@ async function buildPlugins(entry, root = process.cwd()) {
         let current = root;
         for (const part of asset.split("/")) {
           current = (0, import_node_path20.join)(current, part);
-          if ((0, import_node_fs20.lstatSync)(current).isSymbolicLink()) throw new Error(`Asset cannot be a symbolic link: ${asset}`);
+          if ((0, import_node_fs21.lstatSync)(current).isSymbolicLink()) throw new Error(`Asset cannot be a symbolic link: ${asset}`);
         }
-        if (!(0, import_node_fs20.lstatSync)(current).isFile()) throw new Error(`Declare individual asset files: ${asset}`);
-        (0, import_node_fs20.mkdirSync)((0, import_node_path20.dirname)((0, import_node_path20.join)(staged, asset)), { recursive: true });
-        (0, import_node_fs20.cpSync)(current, (0, import_node_path20.join)(staged, asset));
+        if (!(0, import_node_fs21.lstatSync)(current).isFile()) throw new Error(`Declare individual asset files: ${asset}`);
+        (0, import_node_fs21.mkdirSync)((0, import_node_path20.dirname)((0, import_node_path20.join)(staged, asset)), { recursive: true });
+        (0, import_node_fs21.cpSync)(current, (0, import_node_path20.join)(staged, asset));
       }
       for (const entry2 of uiEntries) {
         let current = root;
         for (const part of entry2.split("/")) {
           current = (0, import_node_path20.join)(current, part);
-          if ((0, import_node_fs20.lstatSync)(current).isSymbolicLink()) throw new Error(`UI entry cannot be a symbolic link: ${entry2}`);
+          if ((0, import_node_fs21.lstatSync)(current).isSymbolicLink()) throw new Error(`UI entry cannot be a symbolic link: ${entry2}`);
         }
-        if (!(0, import_node_fs20.lstatSync)(current).isFile()) throw new Error(`UI entry must be a file: ${entry2}`);
+        if (!(0, import_node_fs21.lstatSync)(current).isFile()) throw new Error(`UI entry must be a file: ${entry2}`);
         directory(staged, (0, import_node_path20.dirname)(entry2));
         const ui = await (0, import_esbuild3.build)({
           absWorkingDir: root,
@@ -26471,21 +26573,21 @@ async function buildPlugins(entry, root = process.cwd()) {
         assertBundledInputs(root, Object.keys(ui.metafile.inputs));
         if (Object.values(ui.metafile.outputs).some((output2) => output2.imports.some((dependency) => dependency.external)))
           throw new Error(`UI entry has an unbundled dependency: ${entry2}`);
-        if ((0, import_node_fs20.statSync)((0, import_node_path20.join)(staged, entry2)).size > PLUGIN_UI_BUNDLE_MAX_BYTES)
+        if ((0, import_node_fs21.statSync)((0, import_node_path20.join)(staged, entry2)).size > PLUGIN_UI_BUNDLE_MAX_BYTES)
           throw new Error(`UI entry exceeds 512 KiB: ${entry2}`);
       }
       const serialized = JSON.stringify(manifest3);
-      (0, import_node_fs20.writeFileSync)(
+      (0, import_node_fs21.writeFileSync)(
         runner2,
-        (0, import_node_fs20.readFileSync)(runner2, "utf8") + `
+        (0, import_node_fs21.readFileSync)(runner2, "utf8") + `
 if (require.main === module) {
         if (JSON.stringify(module.exports.plugin.manifest) !== ${JSON.stringify(serialized)}) throw new Error("Plugin definition changed at runtime; keep metadata independent of the environment");
         module.exports.startPlugin(module.exports.plugin);
       }
 `
       );
-      (0, import_node_fs20.writeFileSync)((0, import_node_path20.join)(staged, "octonode.yml"), (0, import_yaml7.stringify)({ apiVersion: SETTINGS_API_VERSION, plugin: manifest3 }));
-      (0, import_node_fs20.writeFileSync)(
+      (0, import_node_fs21.writeFileSync)((0, import_node_path20.join)(staged, "octonode.yml"), (0, import_yaml7.stringify)({ apiVersion: SETTINGS_API_VERSION, plugin: manifest3 }));
+      (0, import_node_fs21.writeFileSync)(
         (0, import_node_path20.join)(staged, "package.json"),
         JSON.stringify(
           {
@@ -26501,7 +26603,7 @@ if (require.main === module) {
           2
         ) + "\n"
       );
-      (0, import_node_fs20.writeFileSync)(
+      (0, import_node_fs21.writeFileSync)(
         (0, import_node_path20.join)(staged, "README.md"),
         `# ${manifest3.name}
 
@@ -26533,7 +26635,7 @@ ${JSON.stringify(manifest3.connections ?? {}, null, 2)}
 \`\`\`
 `
       );
-      (0, import_node_fs20.writeFileSync)(
+      (0, import_node_fs21.writeFileSync)(
         (0, import_node_path20.join)(staged, BUILD_RECORD),
         JSON.stringify(
           {
@@ -26541,7 +26643,7 @@ ${JSON.stringify(manifest3.connections ?? {}, null, 2)}
             files: Object.fromEntries(pluginFiles(staged).map((file) => [file, fileHash((0, import_node_path20.join)(staged, file))])),
             ui: uiDeclarations.map((declaration) => ({
               ...declaration,
-              size: (0, import_node_fs20.statSync)((0, import_node_path20.join)(staged, declaration.path)).size,
+              size: (0, import_node_fs21.statSync)((0, import_node_path20.join)(staged, declaration.path)).size,
               sha256: fileHash((0, import_node_path20.join)(staged, declaration.path))
             }))
           },
@@ -26551,22 +26653,22 @@ ${JSON.stringify(manifest3.connections ?? {}, null, 2)}
       );
       verifyBuild(staged);
       const destination = (0, import_node_path20.join)(output, manifest3.id);
-      if ((0, import_node_fs20.existsSync)(destination)) verifyBuild(destination);
+      if ((0, import_node_fs21.existsSync)(destination)) verifyBuild(destination);
       prepared.push({ manifest: manifest3, directory: destination, staged });
     }
     for (const [index, plugin] of prepared.entries()) {
       const backup = (0, import_node_path20.join)(staging, `previous-${index}`);
-      if ((0, import_node_fs20.existsSync)(plugin.directory)) (0, import_node_fs20.renameSync)(plugin.directory, backup);
+      if ((0, import_node_fs21.existsSync)(plugin.directory)) (0, import_node_fs21.renameSync)(plugin.directory, backup);
       try {
-        (0, import_node_fs20.renameSync)(plugin.staged, plugin.directory);
+        (0, import_node_fs21.renameSync)(plugin.staged, plugin.directory);
       } catch (error) {
-        if ((0, import_node_fs20.existsSync)(backup)) (0, import_node_fs20.renameSync)(backup, plugin.directory);
+        if ((0, import_node_fs21.existsSync)(backup)) (0, import_node_fs21.renameSync)(backup, plugin.directory);
         throw error;
       }
     }
     return prepared.map(({ manifest: manifest3, directory: directory2 }) => ({ manifest: manifest3, directory: directory2 }));
   } finally {
-    (0, import_node_fs20.rmSync)(staging, { recursive: true, force: true });
+    (0, import_node_fs21.rmSync)(staging, { recursive: true, force: true });
   }
 }
 
@@ -26580,17 +26682,17 @@ async function prepareLibraryPlugin(directory2, output, cacheRoot) {
     return directory2;
   }
   const original = loadPluginManifest(directory2);
-  if (original.app || original.permissions.some((permission) => permission.resource === "project_data") || (0, import_node_fs21.existsSync)((0, import_node_path21.join)(directory2, "workflow-runtime")) || (0, import_node_fs21.existsSync)((0, import_node_path21.join)(directory2, "workflow.cjs")))
+  if (original.app || original.permissions.some((permission) => permission.resource === "project_data") || (0, import_node_fs22.existsSync)((0, import_node_path21.join)(directory2, "workflow-runtime")) || (0, import_node_fs22.existsSync)((0, import_node_path21.join)(directory2, "workflow.cjs")))
     return directory2;
-  if ((0, import_node_fs21.existsSync)((0, import_node_path21.join)(directory2, BUILD_RECORD))) return preparePluginRuntime(directory2, output, cacheRoot);
-  if (!(0, import_node_fs21.existsSync)((0, import_node_path21.join)(directory2, "octonode.plugin.ts")))
+  if ((0, import_node_fs22.existsSync)((0, import_node_path21.join)(directory2, BUILD_RECORD))) return preparePluginRuntime(directory2, output, cacheRoot);
+  if (!(0, import_node_fs22.existsSync)((0, import_node_path21.join)(directory2, "octonode.plugin.ts")))
     throw new Error("Build this plugin from its authoring source before adding it to the workspace library");
-  const stage = (0, import_node_fs21.mkdtempSync)((0, import_node_path21.join)((0, import_node_os6.tmpdir)(), "octonode-library-build-"));
+  const stage = (0, import_node_fs22.mkdtempSync)((0, import_node_path21.join)((0, import_node_os6.tmpdir)(), "octonode-library-build-"));
   try {
     for (const file of pluginFiles(directory2)) {
       const destination = (0, import_node_path21.join)(stage, file);
-      (0, import_node_fs21.mkdirSync)((0, import_node_path21.dirname)(destination), { recursive: true });
-      (0, import_node_fs21.cpSync)((0, import_node_path21.join)(directory2, file), destination, { recursive: true });
+      (0, import_node_fs22.mkdirSync)((0, import_node_path21.dirname)(destination), { recursive: true });
+      (0, import_node_fs22.cpSync)((0, import_node_path21.join)(directory2, file), destination, { recursive: true });
     }
     prepareAuthoringConfig(stage);
     const [built] = await buildPlugins(void 0, stage);
@@ -26601,12 +26703,12 @@ async function prepareLibraryPlugin(directory2, output, cacheRoot) {
       throw new Error("Plugin definition changed; build and review its authoring source before uploading");
     return await preparePluginRuntime(built.directory, output, cacheRoot);
   } finally {
-    (0, import_node_fs21.rmSync)(stage, { recursive: true, force: true });
+    (0, import_node_fs22.rmSync)(stage, { recursive: true, force: true });
   }
 }
 
 // packages/plugin/src/npm/project.ts
-var import_node_fs22 = require("node:fs");
+var import_node_fs23 = require("node:fs");
 var import_node_os7 = require("node:os");
 var import_node_path22 = require("node:path");
 var import_semver7 = __toESM(require_semver2());
@@ -26639,18 +26741,18 @@ var importersSchema = import_zod135.z.record(
 
 // packages/plugin/src/npm/project.ts
 function read(file) {
-  if (!(0, import_node_fs22.existsSync)(file)) return void 0;
-  const stat = (0, import_node_fs22.lstatSync)(file);
+  if (!(0, import_node_fs23.existsSync)(file)) return void 0;
+  const stat = (0, import_node_fs23.lstatSync)(file);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Project npm metadata must be a regular file");
   if (stat.size > MAX_PROJECT_NPM_FILE_BYTES) throw new Error("Project npm metadata exceeds the file limit");
-  return (0, import_node_fs22.readFileSync)(file, "utf8");
+  return (0, import_node_fs23.readFileSync)(file, "utf8");
 }
 function usesDefaultNpmRegistry(target) {
   if (Object.keys(PROCESS_ENV).some((key) => /^npm_config_(registry|userconfig|globalconfig)$/i.test(key)))
     return false;
-  if ((0, import_node_fs22.existsSync)((0, import_node_path22.join)((0, import_node_os7.homedir)(), ".npmrc"))) return false;
+  if ((0, import_node_fs23.existsSync)((0, import_node_path22.join)((0, import_node_os7.homedir)(), ".npmrc"))) return false;
   for (let directory2 = target; ; directory2 = (0, import_node_path22.dirname)(directory2)) {
-    if ((0, import_node_fs22.existsSync)((0, import_node_path22.join)(directory2, ".npmrc"))) return false;
+    if ((0, import_node_fs23.existsSync)((0, import_node_path22.join)(directory2, ".npmrc"))) return false;
     if (directory2 === (0, import_node_path22.dirname)(directory2)) return true;
   }
 }
@@ -26735,7 +26837,7 @@ async function installNodeDepsUnlocked(dir, opts, locked) {
       const project = resolveDependencyProject(opts.cwd ?? process.cwd());
       const cwd = project.target;
       const packageFile = (0, import_node_path23.join)(project.target, "package.json");
-      const before = (0, import_node_fs23.existsSync)(packageFile) ? JSON.parse((0, import_node_fs23.readFileSync)(packageFile, "utf8")) : {};
+      const before = (0, import_node_fs24.existsSync)(packageFile) ? JSON.parse((0, import_node_fs24.readFileSync)(packageFile, "utf8")) : {};
       const declared = { ...before.devDependencies, ...before.optionalDependencies, ...before.dependencies };
       const previous = readLockfile(cwd);
       await reconcileDependencies(
@@ -26747,7 +26849,7 @@ async function installNodeDepsUnlocked(dir, opts, locked) {
           replaceExisting: previous.managedDependencies,
           transactionFiles: [lockfilePath(cwd)],
           commit: () => {
-            const manifest3 = JSON.parse((0, import_node_fs23.readFileSync)(packageFile, "utf8"));
+            const manifest3 = JSON.parse((0, import_node_fs24.readFileSync)(packageFile, "utf8"));
             const installed = {
               ...manifest3.devDependencies,
               ...manifest3.optionalDependencies,
@@ -26773,8 +26875,8 @@ async function installNodeDepsUnlocked(dir, opts, locked) {
     }
   }
   const pjPath = (0, import_node_path23.join)(dir, "package.json");
-  if (!(0, import_node_fs23.existsSync)(pjPath)) return {};
-  const pj = JSON.parse((0, import_node_fs23.readFileSync)(pjPath, "utf8"));
+  if (!(0, import_node_fs24.existsSync)(pjPath)) return {};
+  const pj = JSON.parse((0, import_node_fs24.readFileSync)(pjPath, "utf8"));
   if (!isObjectRecord(pj)) throw new Error("Invalid plugin package.json");
   if (!pj.dependencies && !pj.optionalDependencies) return {};
   try {
@@ -26805,7 +26907,7 @@ async function installPlugin(src, opts = {}) {
   return installPluginUnlocked(src, opts);
 }
 async function installPluginUnlocked(src, opts) {
-  if (!(0, import_node_fs23.existsSync)(src) || !(0, import_node_fs23.statSync)(src).isDirectory()) {
+  if (!(0, import_node_fs24.existsSync)(src) || !(0, import_node_fs24.statSync)(src).isDirectory()) {
     throw new Error(`source "${src}" is not a directory`);
   }
   if (!isPluginDir(src)) {
@@ -26825,7 +26927,7 @@ async function installPluginUnlocked(src, opts) {
     { alias: manifest3.id, manifest: manifest3 }
   ]);
   const dest = (0, import_node_path23.join)(root, manifest3.id);
-  if ((0, import_node_fs23.existsSync)(dest)) {
+  if ((0, import_node_fs24.existsSync)(dest)) {
     if (!opts.force) {
       throw new Error(`plugin "${manifest3.id}" is already installed at ${dest} (use --force to overwrite)`);
     }
@@ -26842,9 +26944,9 @@ async function installPluginUnlocked(src, opts) {
   }
   const deps = opts.fromProjectDependency ? { depsInstalled: true } : pluginNpmDependencies(manifest3).length ? await installNodeDepsUnlocked(src, { ...opts, cacheOnly: opts.cacheOnly ?? !opts.project }, !!opts.project) : {};
   if (deps.depsError) return { manifest: manifest3, dir: dest, source: source2, ...deps };
-  if ((0, import_node_fs23.existsSync)(dest)) (0, import_node_fs23.rmSync)(dest, { recursive: true, force: true });
-  (0, import_node_fs23.mkdirSync)(root, { recursive: true });
-  (0, import_node_fs23.cpSync)(src, dest, { recursive: true });
+  if ((0, import_node_fs24.existsSync)(dest)) (0, import_node_fs24.rmSync)(dest, { recursive: true, force: true });
+  (0, import_node_fs24.mkdirSync)(root, { recursive: true });
+  (0, import_node_fs24.cpSync)(src, dest, { recursive: true });
   return {
     manifest: manifest3,
     dir: dest,
@@ -27075,7 +27177,7 @@ var RemoteRegistry = class _RemoteRegistry {
     const result = resultSchema2.parse(await response.json());
     return { id: result.id, installed: await this.libraryInstalled() };
   }
-  async assertLibraryEntry(id2, revision5) {
+  async assertLibraryEntry(id2, revision6) {
     const response = await this.request(
       (transport, sdk) => sdk.getWorkspacesByWorkspaceKindByWorkspaceIdPluginLibraryRaw({
         ...transport,
@@ -27084,7 +27186,7 @@ var RemoteRegistry = class _RemoteRegistry {
       })
     );
     const selected = workspacePluginEntrySchema.parse(await response.json());
-    if (selected.revision !== revision5)
+    if (selected.revision !== revision6)
       throw Object.assign(new Error("Workspace plugin selection changed during preparation; retry"), { status: 409 });
   }
   async assertProjectWrite() {
@@ -27098,7 +27200,7 @@ var RemoteRegistry = class _RemoteRegistry {
   }
   async saveLibraryArtifact(directory2, id2, expectedRevision, signal, expectedWorkspaceRevision) {
     const workspaceRevision = expectedWorkspaceRevision ?? (await this.library()).revision;
-    const staging = (0, import_node_fs24.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octonode-library-prepare-"));
+    const staging = (0, import_node_fs25.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octonode-library-prepare-"));
     const sourceSha256 = hashPluginDir(directory2);
     try {
       const artifact = await prepareLibraryPlugin(directory2, (0, import_node_path24.join)(staging, "prepared"));
@@ -27132,7 +27234,7 @@ var RemoteRegistry = class _RemoteRegistry {
       );
       return workspacePluginEntrySchema.parse(await response.json());
     } finally {
-      (0, import_node_fs24.rmSync)(staging, { recursive: true, force: true });
+      (0, import_node_fs25.rmSync)(staging, { recursive: true, force: true });
     }
   }
   async authorizeWorkspaceArtifact(archiveSha256) {
@@ -27168,9 +27270,9 @@ var RemoteRegistry = class _RemoteRegistry {
       await reader.cancel();
     }
     const bytes = Buffer.concat(chunks);
-    if ((0, import_node_crypto7.createHash)("sha256").update(bytes).digest("hex") !== archiveSha256)
+    if ((0, import_node_crypto8.createHash)("sha256").update(bytes).digest("hex") !== archiveSha256)
       throw new Error("Workspace artifact checksum mismatch");
-    const temporary = (0, import_node_fs24.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octo-library-"));
+    const temporary = (0, import_node_fs25.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octo-library-"));
     try {
       const directory2 = extractPluginArchive(bytes, temporary);
       const manifest3 = loadPluginManifest(directory2);
@@ -27178,7 +27280,7 @@ var RemoteRegistry = class _RemoteRegistry {
         throw new Error("Workspace artifact identity mismatch");
       return directory2;
     } catch (error) {
-      (0, import_node_fs24.rmSync)(temporary, { recursive: true, force: true });
+      (0, import_node_fs25.rmSync)(temporary, { recursive: true, force: true });
       throw error;
     }
   }
@@ -27187,7 +27289,7 @@ var RemoteRegistry = class _RemoteRegistry {
     if (expectedRevision && entry.revision !== expectedRevision)
       throw Object.assign(new Error("Workspace plugin selection changed; review and retry"), { status: 409 });
     const cached = entry.treeSha256 ? storeEntryDir(entry.manifest.id, entry.manifest.version, entry.treeSha256, storeRoot) : void 0;
-    const warm = cached && (0, import_node_fs24.existsSync)(cached);
+    const warm = cached && (0, import_node_fs25.existsSync)(cached);
     let downloaded;
     if (entry.source.kind === "registry") {
       if (entry.source.registry.replace(/\/$/, "") !== this.baseUrl)
@@ -27215,7 +27317,7 @@ var RemoteRegistry = class _RemoteRegistry {
       if (!(0, import_node_util5.isDeepStrictEqual)(stored.manifest, entry.manifest) || entry.treeSha256 && stored.sha256 !== entry.treeSha256)
         throw new Error("Workspace plugin identity or integrity mismatch");
     } finally {
-      if (downloaded) (0, import_node_fs24.rmSync)((0, import_node_path24.dirname)(downloaded), { recursive: true, force: true });
+      if (downloaded) (0, import_node_fs25.rmSync)((0, import_node_path24.dirname)(downloaded), { recursive: true, force: true });
     }
     const pin = {
       pluginId: stored.id,
@@ -27235,7 +27337,7 @@ var RemoteRegistry = class _RemoteRegistry {
         workspaceArtifact: {
           workspace: this.libraryWorkspace(),
           archiveSha256: entry.archiveSha256,
-          grantId: (0, import_node_crypto7.randomUUID)()
+          grantId: (0, import_node_crypto8.randomUUID)()
         }
       }
     };
@@ -27347,17 +27449,17 @@ var RemoteRegistry = class _RemoteRegistry {
     );
     return ToolkitRelease.parse(await response.json());
   }
-  async saveToolkit(definition, id2, revision5) {
-    if (id2 && revision5 === void 0)
+  async saveToolkit(definition, id2, revision6) {
+    if (id2 && revision6 === void 0)
       throw Object.assign(new Error("Updating a toolkit requires its revision"), { status: 400 });
     const response = await this.request(
-      (transport, sdk) => id2 && revision5 !== void 0 ? sdk.putMarketplaceToolkitsByIdRaw({ ...transport, path: { id: id2 }, body: { definition, revision: revision5 } }) : sdk.postMarketplaceToolkitsRaw({ ...transport, body: definition })
+      (transport, sdk) => id2 && revision6 !== void 0 ? sdk.putMarketplaceToolkitsByIdRaw({ ...transport, path: { id: id2 }, body: { definition, revision: revision6 } }) : sdk.postMarketplaceToolkitsRaw({ ...transport, body: definition })
     );
     return ToolkitRelease.parse(await response.json());
   }
-  async publishToolkit(id2, version, revision5) {
+  async publishToolkit(id2, version, revision6) {
     const response = await this.request(
-      (transport, sdk) => sdk.postMarketplaceToolkitsByIdPublishRaw({ ...transport, path: { id: id2 }, body: { version, revision: revision5 } })
+      (transport, sdk) => sdk.postMarketplaceToolkitsByIdPublishRaw({ ...transport, path: { id: id2 }, body: { version, revision: revision6 } })
     );
     return ToolkitRelease.parse(await response.json());
   }
@@ -27373,13 +27475,13 @@ var RemoteRegistry = class _RemoteRegistry {
     if (manifest3.schemaVersion === "2")
       throw new Error("Plugin runtime v2 is local-only until marketplace rollout is qualified");
     const packageFile = (0, import_node_path24.join)(pluginDir, "package.json");
-    if ((0, import_node_fs24.existsSync)(packageFile)) {
-      const metadata2 = packageMetadataSchema.parse(JSON.parse((0, import_node_fs24.readFileSync)(packageFile, "utf8")));
+    if ((0, import_node_fs25.existsSync)(packageFile)) {
+      const metadata2 = packageMetadataSchema.parse(JSON.parse((0, import_node_fs25.readFileSync)(packageFile, "utf8")));
       if (metadata2.version && metadata2.version !== manifest3.version) {
         throw new Error("package.json version must match the plugin version before publishing");
       }
     }
-    const staging = (0, import_node_fs24.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octonode-publish-prepare-"));
+    const staging = (0, import_node_fs25.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octonode-publish-prepare-"));
     const original = hashPluginDir(pluginDir);
     try {
       const artifact = await prepareLibraryPlugin(pluginDir, (0, import_node_path24.join)(staging, "prepared"));
@@ -27391,12 +27493,12 @@ var RemoteRegistry = class _RemoteRegistry {
       if (opts.orgId) form.set("orgId", opts.orgId);
       if (opts.teamId) form.set("teamId", opts.teamId);
       form.set("bundle", new Blob([new Uint8Array(bundle)], { type: "application/gzip" }), "bundle.tar.gz");
-      const digest4 = (0, import_node_crypto7.createHash)("sha256").update(bundle).digest("hex");
+      const digest5 = (0, import_node_crypto8.createHash)("sha256").update(bundle).digest("hex");
       const headers = await opts.authorize?.({
         pluginId: manifest3.id,
         version: manifest3.version,
-        manifestDigest: (0, import_node_crypto7.createHash)("sha256").update(JSON.stringify(manifest3)).digest("hex"),
-        archiveDigest: digest4,
+        manifestDigest: (0, import_node_crypto8.createHash)("sha256").update(JSON.stringify(manifest3)).digest("hex"),
+        archiveDigest: digest5,
         orgId: opts.orgId ?? null,
         teamId: opts.teamId ?? null
       });
@@ -27409,11 +27511,11 @@ var RemoteRegistry = class _RemoteRegistry {
         })
       );
       const release2 = publishResultSchema.parse(await res.json());
-      if (release2.archiveSha256 !== digest4)
+      if (release2.archiveSha256 !== digest5)
         throw new Error("Marketplace published archive checksum mismatch; check the release before publishing again");
       return release2;
     } finally {
-      (0, import_node_fs24.rmSync)(staging, { recursive: true, force: true });
+      (0, import_node_fs25.rmSync)(staging, { recursive: true, force: true });
     }
   }
   /** Download a version's bundle and extract it to a fresh temp folder. */
@@ -27447,10 +27549,10 @@ var RemoteRegistry = class _RemoteRegistry {
       throw new Error("Plugin registry archive checksum is invalid");
     if (expectedChecksum && !/^[a-f0-9]{64}$/.test(expectedChecksum))
       throw new Error(`Plugin ${id2}@${version} has no archive checksum; republish this version`);
-    const digest4 = (0, import_node_crypto7.createHash)("sha256").update(bytes).digest("hex");
+    const digest5 = (0, import_node_crypto8.createHash)("sha256").update(bytes).digest("hex");
     for (const expected of [archiveChecksum, expectedChecksum])
-      if (expected && expected !== digest4) throw new Error("Plugin registry checksum mismatch");
-    const dir = (0, import_node_fs24.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octo-bundle-"));
+      if (expected && expected !== digest5) throw new Error("Plugin registry checksum mismatch");
+    const dir = (0, import_node_fs25.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octo-bundle-"));
     try {
       const extracted = extractPluginArchive(bytes, dir);
       const manifest3 = loadPluginManifest(extracted);
@@ -27458,7 +27560,7 @@ var RemoteRegistry = class _RemoteRegistry {
         throw new Error(`Downloaded plugin does not match requested ${id2}@${version}`);
       return extracted;
     } catch (error) {
-      (0, import_node_fs24.rmSync)(dir, { recursive: true, force: true });
+      (0, import_node_fs25.rmSync)(dir, { recursive: true, force: true });
       throw error;
     }
   }
@@ -27501,7 +27603,7 @@ var RemoteRegistry = class _RemoteRegistry {
       try {
         return addToStore(dir, { storeRoot: opts.storeRoot });
       } finally {
-        (0, import_node_fs24.rmSync)((0, import_node_path24.dirname)(dir), { recursive: true, force: true });
+        (0, import_node_fs25.rmSync)((0, import_node_path24.dirname)(dir), { recursive: true, force: true });
       }
     })();
     const archiveSha256 = releaseChecksum;
@@ -27650,16 +27752,16 @@ var RemoteRegistry = class _RemoteRegistry {
 };
 function packPluginDir(pluginDir) {
   pluginBundleFiles(pluginDir);
-  const staging = (0, import_node_fs24.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octo-pack-"));
+  const staging = (0, import_node_fs25.mkdtempSync)((0, import_node_path24.join)((0, import_node_os8.tmpdir)(), "octo-pack-"));
   const out = (0, import_node_path24.join)(staging, "bundle.tar.gz");
   try {
     (0, import_tar4.create)(
       { file: out, cwd: pluginDir, sync: true, portable: true, gzip: true, mtime: /* @__PURE__ */ new Date(0) },
       pluginBundleFiles(pluginDir)
     );
-    return (0, import_node_fs24.readFileSync)(out);
+    return (0, import_node_fs25.readFileSync)(out);
   } finally {
-    (0, import_node_fs24.rmSync)(staging, { recursive: true, force: true });
+    (0, import_node_fs25.rmSync)(staging, { recursive: true, force: true });
   }
 }
 
@@ -27667,7 +27769,7 @@ function packPluginDir(pluginDir) {
 async function installFromLock(opts = {}) {
   const cwd = resolveDependencyProject(opts.cwd ?? process.cwd()).target;
   if (opts.frozen && opts.force) throw new Error("Frozen restore cannot accept changed artifact bytes");
-  if (opts.frozen && !(0, import_node_fs25.existsSync)((0, import_node_path25.join)(cwd, "octonode.lock"))) throw new Error("Frozen restore requires octonode.lock");
+  if (opts.frozen && !(0, import_node_fs26.existsSync)((0, import_node_path25.join)(cwd, "octonode.lock"))) throw new Error("Frozen restore requires octonode.lock");
   return withDependencyInstall(cwd, async () => {
     const lock = readLockfile(cwd);
     if (lock.generated && opts.force)
@@ -27696,7 +27798,7 @@ async function installFromLock(opts = {}) {
     const runtimeManifests2 = [];
     const dependencies = [];
     const packageFile = (0, import_node_path25.join)(cwd, "package.json");
-    const packageJson = (0, import_node_fs25.existsSync)(packageFile) ? JSON.parse((0, import_node_fs25.readFileSync)(packageFile, "utf8")) : {};
+    const packageJson = (0, import_node_fs26.existsSync)(packageFile) ? JSON.parse((0, import_node_fs26.readFileSync)(packageFile, "utf8")) : {};
     for (const [alias, pin] of Object.entries(lock.plugins)) {
       try {
         const id2 = pin.pluginId ?? alias;
@@ -27738,7 +27840,7 @@ async function installFromLock(opts = {}) {
             if (actual !== pin.sha256)
               upsertLockEntry(cwd, alias, { ...pin, sha256: actual, archiveSha256: void 0 });
           } finally {
-            (0, import_node_fs25.rmSync)((0, import_node_path25.dirname)(downloaded), { recursive: true, force: true });
+            (0, import_node_fs26.rmSync)((0, import_node_path25.dirname)(downloaded), { recursive: true, force: true });
           }
           result.restored.push(alias);
         }
@@ -27750,7 +27852,7 @@ async function installFromLock(opts = {}) {
         if (!manifest3.library && preparedPluginPin(directory2, pin)) continue;
         if (!manifest3.library && !pluginNpmDependencies(manifest3).length && !opts.artifactsOnly && !opts.noDeps) {
           const packagePath = (0, import_node_path25.join)(directory2, "package.json");
-          const artifactPackage = (0, import_node_fs25.existsSync)(packagePath) ? JSON.parse((0, import_node_fs25.readFileSync)(packagePath, "utf8")) : {};
+          const artifactPackage = (0, import_node_fs26.existsSync)(packagePath) ? JSON.parse((0, import_node_fs26.readFileSync)(packagePath, "utf8")) : {};
           if (artifactPackage.dependencies || artifactPackage.optionalDependencies) {
             if (opts.frozen || opts.offline)
               throw new Error(
@@ -27790,7 +27892,7 @@ async function installFromLock(opts = {}) {
         const generated = await generatePluginPackage(cwd, libraries, lock.generated.packer);
         if (generated.spec !== lock.generated.spec || generated.sha256 !== lock.generated.sha256 || JSON.stringify(generated.subpaths) !== JSON.stringify(lock.generated.subpaths))
           throw new Error("Generated package does not match octonode.lock");
-        const manifest3 = JSON.parse((0, import_node_fs25.readFileSync)((0, import_node_path25.join)(cwd, "package.json"), "utf8"));
+        const manifest3 = JSON.parse((0, import_node_fs26.readFileSync)((0, import_node_path25.join)(cwd, "package.json"), "utf8"));
         if (manifest3.dependencies?.[generated.name]?.replace(/^file:\.\//, "file:") !== generated.spec.replace(/^file:\.\//, "file:"))
           throw new Error("package.json disagrees with octonode.lock");
       }
@@ -27846,7 +27948,7 @@ async function runPluginLifecycle(command, target, flags) {
     await removePluginPin(target, options);
     return { removed: target, dryRun: options.dryRun };
   }
-  if (command === "install" && (0, import_node_fs26.existsSync)((0, import_node_path26.resolve)(selectedCwd, target))) {
+  if (command === "install" && (0, import_node_fs27.existsSync)((0, import_node_path26.resolve)(selectedCwd, target))) {
     const entry = await installLocalArtifact((0, import_node_path26.resolve)(selectedCwd, target), options);
     return { id: options.alias ?? entry.id, version: entry.version, sha256: entry.sha256, dryRun: options.dryRun };
   }
